@@ -158,8 +158,7 @@ jobs:
           for i in $(seq 1 300)
           do
             echo "$i: Wait for Elasticsearch"
-            curl --silent -i http://localhost:9200 | fgrep -i "X-elastic-product" > /dev/null
-            if [ $? -eq 0 ]; then
+            if curl --silent -i http://localhost:9200 | grep -qi "X-elastic-product"; then
               break
             fi
             sleep 1
