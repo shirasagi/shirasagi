@@ -153,6 +153,17 @@ jobs:
         run: docker ps -a
       - name: Bundle assets
         run: npx webpack-cli build
+      - name: Wait for Elasticsearch and Show Version of it
+        run: |
+          for i in $(seq 1 300)
+          do
+            echo "$i: Wait for Elasticsearch"
+            if curl --max-time 30 --silent -i http://localhost:9200 | grep -qi "X-elastic-product"; then
+              break
+            fi
+            sleep 1
+          done
+          curl --max-time 30 --silent -i http://localhost:9200
       - name: Run tests
         run: |
           file_list=$(bundle exec ruby .travis.d/split_specs.rb -p ${{ matrix.parallelism }} -i ${{ matrix.id }})
