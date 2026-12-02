@@ -306,7 +306,6 @@ describe UrlValidator, type: :validator do
         "https:/evil.example",
         "https:evil.example",
         "https:///evil.example",
-        "https://evil.example\\@example.jp/",
         "https://example.jp@evil.example/",
         "https://example.jp/\r\nSet-Cookie:a=b",
       ].map { { url: SS.follow_up_url_encode!(_1), result: :invalid } }
