@@ -39,6 +39,12 @@ describe SS, dbscope: :example do
       end
     end
 
+    context "with backslash in userinfo" do
+      it do
+        expect { SS.follow_up_url_encode!("https://evil.example\\@example.jp/") }.to raise_error Addressable::URI::InvalidURIError
+      end
+    end
+
     context "with scheme 'javascript'" do
       it do
         expect(SS.follow_up_url_encode!("javascript:alert('test')")).to eq "javascript:alert('test')"
