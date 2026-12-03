@@ -54,6 +54,79 @@ class Cms::LinkChecker
     end
   end
 
+  class CustomLogger
+    include ActiveModel::API
+
+    attr_accessor :base_logger
+
+    def self.attach(logger)
+      new(base_logger: logger)
+    end
+
+    def <<(msg)
+      base_logger << msg
+    end
+
+    def add(*args, **kwargs, &block)
+      base_logger.add(*args, **kwargs, &block)
+    end
+
+    def log(*args, **kwargs, &block)
+      base_logger.log(*args, **kwargs, &block)
+    end
+
+    def close
+    end
+
+    def debug(*args, **kwargs, &block)
+      base_logger.debug(*args, **kwargs, &block)
+    end
+
+    def debug?
+      base_logger.debug?
+    end
+
+    def error(*args, **kwargs, &block)
+      base_logger.error(*args, **kwargs, &block)
+    end
+
+    def error?
+      base_logger.error?
+    end
+
+    def fatal(*args, **kwargs, &block)
+      base_logger.fatal(*args, **kwargs, &block)
+    end
+
+    def fatal?
+      base_logger.fatal?
+    end
+
+    def info(*args, **kwargs, &block)
+      base_logger.info(*args, **kwargs, &block)
+    end
+
+    def info?
+      base_logger.info?
+    end
+
+    def unknown(*args, **kwargs, &block)
+      base_logger.unknown(*args, **kwargs, &block)
+    end
+
+    def unknown?
+      base_logger.unknown?
+    end
+
+    def warn(*args, **kwargs, &block)
+      base_logger.warn(*args, **kwargs, &block)
+    end
+
+    def warn?
+      base_logger.warn?
+    end
+  end
+
   def check_url(full_url, redirection: nil)
     full_url = to_addressable(full_url)
     redirection ||= Redirection.new
@@ -243,13 +316,12 @@ class Cms::LinkChecker
   end
 
   def get_with_routing(site, full_url, redirection: nil)
-    # Rails.application.call を利用すると、ログのタギングが解除されてしまうので、Rails.application.routes.call を利用する。
-    # Rails.application.routes.call を利用すると Tempfile が自動で閉じられないので手動で閉じるようにする必要あり。
-    # Rails.application.routes.call を利用すると SS::Current のコンテキストがリセットされず、ユーザーがずっとログインしたままになるので注意する
+    # Rails.application.call を利用するとログのタギングが解除されてしまうので、
+    # メソッドを呼び出す前に Rails.logger を複製し、メソッドの呼び出し後に復元する
+    save_logger = Rails.logger
+    Rails.logger = CustomLogger.attach(Rails.logger)
     contents_env = build_env(site, full_url)
-    contents_status, contents_headers, contents_body = SS::Current.with_scope do
-      Rails.application.routes.call(contents_env)
-    end
+    contents_status, contents_headers, contents_body = Rails.application.call(contents_env)
     if contents_status != 200
       return Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
     end
@@ -271,6 +343,7 @@ class Cms::LinkChecker
     raise
   ensure
     try_close_all(contents_env, contents_body)
+    Rails.logger = save_logger if save_logger
   end
 
   def build_env(site, full_url)
