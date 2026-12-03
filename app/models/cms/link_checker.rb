@@ -197,7 +197,7 @@ class Cms::LinkChecker
   rescue Timeout::Error, Faraday::TimeoutError
     return Result.error(error_code: :link_check_failed_timeout, redirection_count: redirection.count)
   rescue => e
-    Rails.logger.error { "#{e.class} (#{e.message}):\n  #{e.backtrace.join("\n  ")}" }
+    Rails.logger.warn { "#{e.class} (#{e.message}):\n  #{e.backtrace.join("\n  ")}" }
     error_code = :link_check_failed_not_found
     Result.error(error_code: error_code, redirection_count: redirection.count)
   end
@@ -292,7 +292,7 @@ class Cms::LinkChecker
     rescue SS::NotFoundError
       Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
     rescue => e
-      Rails.logger.error { "#{e.class} (#{e.message}):\n  #{e.backtrace.join("\n  ")}" }
+      Rails.logger.warn { "#{e.class} (#{e.message}):\n  #{e.backtrace.join("\n  ")}" }
       Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
     end
   end
