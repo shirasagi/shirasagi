@@ -54,76 +54,19 @@ class Cms::LinkChecker
     end
   end
 
-  class CustomLogger
+  class LogDev
     include ActiveModel::API
 
     attr_accessor :base_logger
 
-    def self.attach(logger)
-      new(base_logger: logger)
-    end
-
-    def <<(msg)
-      base_logger << msg
-    end
-
-    def add(*args, **kwargs, &block)
-      base_logger.add(*args, **kwargs, &block)
-    end
-
-    def log(*args, **kwargs, &block)
-      base_logger.log(*args, **kwargs, &block)
+    def write(message)
+      if base_logger
+        base_logger << message
+      end
     end
 
     def close
-    end
-
-    def debug(*args, **kwargs, &block)
-      base_logger.debug(*args, **kwargs, &block)
-    end
-
-    def debug?
-      base_logger.debug?
-    end
-
-    def error(*args, **kwargs, &block)
-      base_logger.error(*args, **kwargs, &block)
-    end
-
-    def error?
-      base_logger.error?
-    end
-
-    def fatal(*args, **kwargs, &block)
-      base_logger.fatal(*args, **kwargs, &block)
-    end
-
-    def fatal?
-      base_logger.fatal?
-    end
-
-    def info(*args, **kwargs, &block)
-      base_logger.info(*args, **kwargs, &block)
-    end
-
-    def info?
-      base_logger.info?
-    end
-
-    def unknown(*args, **kwargs, &block)
-      base_logger.unknown(*args, **kwargs, &block)
-    end
-
-    def unknown?
-      base_logger.unknown?
-    end
-
-    def warn(*args, **kwargs, &block)
-      base_logger.warn(*args, **kwargs, &block)
-    end
-
-    def warn?
-      base_logger.warn?
+      self.base_logger = nil
     end
   end
 
@@ -315,35 +258,43 @@ class Cms::LinkChecker
     addressable_full_url
   end
 
-  def get_with_routing(site, full_url, redirection: nil)
-    # Rails.application.call を利用するとログのタギングが解除されてしまうので、
-    # メソッドを呼び出す前に Rails.logger を複製し、メソッドの呼び出し後に復元する
-    save_logger = Rails.logger
-    Rails.logger = CustomLogger.attach(Rails.logger)
-    contents_env = build_env(site, full_url)
-    contents_status, contents_headers, contents_body = Rails.application.call(contents_env)
-    if contents_status != 200
-      return Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
-    end
+  def get_with_routing(site, full_url, redirection:)
+    protect_logger_tags do
+      contents_env = build_env(site, full_url)
+      contents_status, contents_headers, contents_body = Rails.application.call(contents_env)
+      if contents_status != 200
+        redirect_to = contents_headers['Location']
+        if redirect_to.present?
+          if redirection.count >= max_redirection
+            return Result.error(error_code: :link_check_failed_redirection, redirection_count: redirection.count + 1)
+          else
+            if redirection.visited.include?(redirect_to)
+              return Result.error(error_code: :link_check_failed_cyclic_redirection, redirection_count: redirection.count + 1)
+            end
 
-    content_type = contents_headers["content-type"]
-    content = nil
-    if fetch_content && content_type.include?(TEXT_HTML_MIME_TYPE)
-      content = +""
-      contents_body.each { content += _1 }
+            return check_url(redirect_to, redirection: redirection.increment)
+          end
+        end
+
+        return Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
+      end
+
+      content_type = contents_headers["content-type"]
+      content = nil
+      if fetch_content && content_type.include?(TEXT_HTML_MIME_TYPE)
+        content = +""
+        contents_body.each { content += _1 }
+      end
+      Result.success(
+        redirection_count: redirection.count, content_type: content_type, content: content)
+    rescue SS::ForbiddenError
+      Result.error(error_code: :link_check_failed_unauthorized, redirection_count: redirection.count)
+    rescue SS::NotFoundError
+      Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
+    rescue => e
+      Rails.logger.error { "#{e.class} (#{e.message}):\n  #{e.backtrace.join("\n  ")}" }
+      raise
     end
-    Result.success(
-      redirection_count: redirection.count, content_type: content_type, content: content)
-  rescue SS::ForbiddenError
-    Result.error(error_code: :link_check_failed_unauthorized, redirection_count: redirection.count)
-  rescue SS::NotFoundError
-    Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
-  rescue => e
-    Rails.logger.error { "#{e.class} (#{e.message}):\n  #{e.backtrace.join("\n  ")}" }
-    raise
-  ensure
-    try_close_all(contents_env, contents_body)
-    Rails.logger = save_logger if save_logger
   end
 
   def build_env(site, full_url)
@@ -360,20 +311,16 @@ class Cms::LinkChecker
     contents_env
   end
 
-  def try_close_all(env, body)
-    if body && body.respond_to?(:close)
-      if body.method(:close).arity == 0
-        body.close rescue nil
-      else
-        # Tempfile support
-        body.close(true) rescue nil
-      end
-    end
+  # Rails.application.call を利用するとログのタギングが解除されてしまうので、
+  # メソッドを呼び出す前に Rails.logger を複製し、メソッドの呼び出し後に復元する
+  def protect_logger_tags(&block)
+    save_logger = Rails.logger
 
-    # Rails.application.routes.call を利用すると Tempfile が自動で閉じられないので手動で閉じるようにする。
-    # see: Rack::TempfileReaper at https://github.com/rack/rack/blob/v3.2.5/lib/rack/tempfile_reaper.rb
-    if env
-      env[Rack::RACK_TEMPFILES]&.each(&:close!) rescue nil
-    end
+    dev = LogDev.new(base_logger: Rails.logger)
+    Rails.logger = ActiveSupport::TaggedLogging.logger(dev)
+
+    yield
+  ensure
+    Rails.logger = save_logger if save_logger
   end
 end
