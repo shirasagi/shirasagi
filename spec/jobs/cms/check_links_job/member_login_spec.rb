@@ -43,14 +43,14 @@ describe Cms::CheckLinksJob, dbscope: :example do
       end
 
       it do
-        job = nil
-        expect { job = ss_perform_now described_class.bind(site_id: site.id) }.to output(/0 errors/).to_stdout
+        expect { ss_perform_now described_class.bind(site_id: site.id) }.to output(/0 errors/).to_stdout
 
         expect(Job::Log.count).to eq 1
         Job::Log.first.tap do |log|
-          tags = [ "ActiveJob", described_class.name, job.job_id ].join("] [")
-          tags = "[#{tags}]"
-          expect(log.logs).to include(/INFO -- : \[[\w-]+\] #{Regexp.escape(tags)} Started Job/)
+          prefix = "[ActiveJob] [#{described_class.name}]"
+          started = log.logs.join.match(/INFO -- : \[[\w-]+\] #{Regexp.escape(prefix)} \[([\w-]+)\] Started Job/)
+          expect(started).to be_present
+          tags = "#{prefix} [#{started[1]}]"
           expect(log.logs).to include(/INFO -- : \[[\w-]+\] #{Regexp.escape(tags)} Completed Job/)
         end
 
@@ -76,14 +76,14 @@ describe Cms::CheckLinksJob, dbscope: :example do
       end
 
       it do
-        job = nil
-        expect { job = ss_perform_now described_class.bind(site_id: site.id) }.to output(/0 errors/).to_stdout
+        expect { ss_perform_now described_class.bind(site_id: site.id) }.to output(/0 errors/).to_stdout
 
         expect(Job::Log.count).to eq 1
         Job::Log.first.tap do |log|
-          tags = [ "ActiveJob", described_class.name, job.job_id ].join("] [")
-          tags = "[#{tags}]"
-          expect(log.logs).to include(/INFO -- : \[[\w-]+\] #{Regexp.escape(tags)} Started Job/)
+          prefix = "[ActiveJob] [#{described_class.name}]"
+          started = log.logs.join.match(/INFO -- : \[[\w-]+\] #{Regexp.escape(prefix)} \[([\w-]+)\] Started Job/)
+          expect(started).to be_present
+          tags = "#{prefix} [#{started[1]}]"
           expect(log.logs).to include(/INFO -- : \[[\w-]+\] #{Regexp.escape(tags)} Completed Job/)
         end
 

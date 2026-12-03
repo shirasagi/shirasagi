@@ -5,6 +5,13 @@ class Cms::LinkChecker
 
   DEFAULT_HEAD_REQUEST_TIMEOUT = 5
   TEXT_HTML_MIME_TYPE = "text/html"
+  UNAUTHORIZED_STATUSES = Set.new([401, 403]).freeze
+  SUCCESS_STATUSES = (200..299)
+  REDIRECTION_STATUSES = (300..399)
+  INVALID_URI_ERRORS = [URI::Error, Addressable::URI::InvalidURIError].freeze
+  # get_with_routing で利用する使い捨てのセッションストア。
+  # 毎回空のセッションを返し、書き込まれた内容はどこにも保存されない。
+  ROUTING_SESSION_STORE = ActionDispatch::Session::CacheStore.new(nil, cache: ActiveSupport::Cache::NullStore.new)
 
   cattr_accessor :ssrf_resolver, instance_accessor: false
 
@@ -51,22 +58,6 @@ class Cms::LinkChecker
       if content_type
         Mime::Type.lookup(content_type.downcase)
       end
-    end
-  end
-
-  class LogDev
-    include ActiveModel::API
-
-    attr_accessor :base_logger
-
-    def write(message)
-      if base_logger
-        base_logger << message
-      end
-    end
-
-    def close
-      self.base_logger = nil
     end
   end
 
@@ -170,11 +161,12 @@ class Cms::LinkChecker
       return Result.success(redirection_count: redirection.count, content_type: content_type, content: nil)
     end
 
-    redirect_to = resp.headers['Location']
+    redirect_to = resp.headers['Location'] if REDIRECTION_STATUSES.cover?(resp.status)
     if redirect_to.present?
       if redirection.count >= max_redirection
         return Result.error(error_code: :link_check_failed_redirection, redirection_count: redirection.count + 1)
       else
+        redirect_to = addressable_full_url.join(redirect_to).to_s
         if redirection.visited.include?(redirect_to)
           return Result.error(error_code: :link_check_failed_cyclic_redirection, redirection_count: redirection.count + 1)
         end
@@ -183,13 +175,13 @@ class Cms::LinkChecker
       end
     end
 
-    if resp.status == 401
+    if UNAUTHORIZED_STATUSES.include?(resp.status)
       error_code = :link_check_failed_unauthorized
     else
       error_code = :link_check_failed_not_found
     end
     Result.error(error_code: error_code, redirection_count: redirection.count)
-  rescue URI::BadURIError
+  rescue *INVALID_URI_ERRORS
     return Result.error(error_code: :link_check_failed_invalid_link, redirection_count: redirection.count)
   rescue Faraday::SsrfFilter::SSRFError
     return Result.error(error_code: :link_check_failed_ssrf, redirection_count: redirection.count)
@@ -199,9 +191,8 @@ class Cms::LinkChecker
   rescue Timeout::Error, Faraday::TimeoutError
     return Result.error(error_code: :link_check_failed_timeout, redirection_count: redirection.count)
   rescue => e
-    Rails.logger.warn { "#{e.class} (#{e.message}):\n  #{e.backtrace.join("\n  ")}" }
-    error_code = :link_check_failed_not_found
-    Result.error(error_code: error_code, redirection_count: redirection.count)
+    Rails.logger.error { "#{e.class} (#{e.message}):\n  #{e.backtrace.join("\n  ")}" }
+    Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
   end
 
   def create_http_client(addressable_full_url)
@@ -260,69 +251,103 @@ class Cms::LinkChecker
     addressable_full_url
   end
 
-  def get_with_routing(site, full_url, redirection:)
-    protect_logger_tags do
-      contents_env = build_env(site, full_url)
-      contents_status, contents_headers, contents_body = Rails.application.call(contents_env)
-      if contents_status != 200
-        redirect_to = contents_headers['Location']
-        if redirect_to.present?
-          if redirection.count >= max_redirection
-            return Result.error(error_code: :link_check_failed_redirection, redirection_count: redirection.count + 1)
-          else
-            if redirection.visited.include?(redirect_to)
-              return Result.error(error_code: :link_check_failed_cyclic_redirection, redirection_count: redirection.count + 1)
-            end
-
-            return check_url(redirect_to, redirection: redirection.increment)
+  # Rails.application.call は利用しない。ActionDispatch::Executor が呼び出し元（ジョブなど）の Executor を
+  # reset（complete!）してしまい、ExecutionContext / CurrentAttributes が壊れるため。
+  # Rails.application.routes.call を利用するので、次の点に注意する。
+  # - セッションミドルウェアを通らないので、build_env で使い捨てのセッションを設定する（OmniAuth::NoSessionError 対策）。
+  # - Tempfile が自動で閉じられないので try_close_all で手動で閉じる。
+  # - SS::Current のコンテキストがリセットされないので SS::Current.with_scope で保護する。
+  def get_with_routing(site, addressable_full_url, redirection:)
+    contents_env = build_env(site, addressable_full_url)
+    contents_status, contents_headers, contents_body = SS::Current.with_scope do
+      Rails.application.routes.call(contents_env)
+    end
+    redirection.visited.add(addressable_full_url.to_s)
+    unless SUCCESS_STATUSES.cover?(contents_status)
+      redirect_to = contents_headers['location'] if REDIRECTION_STATUSES.cover?(contents_status) # Rack::Headers なので小文字でアクセス
+      if redirect_to.present?
+        if redirection.count >= max_redirection
+          return Result.error(error_code: :link_check_failed_redirection, redirection_count: redirection.count + 1)
+        else
+          redirect_to = addressable_full_url.join(redirect_to).to_s
+          if redirection.visited.include?(redirect_to)
+            return Result.error(error_code: :link_check_failed_cyclic_redirection, redirection_count: redirection.count + 1)
           end
-        end
 
+          return check_url(redirect_to, redirection: redirection.increment)
+        end
+      end
+
+      if UNAUTHORIZED_STATUSES.include?(contents_status)
+        return Result.error(error_code: :link_check_failed_unauthorized, redirection_count: redirection.count)
+      else
         return Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
       end
-
-      content_type = contents_headers["content-type"]
-      content = nil
-      if fetch_content && content_type.include?(TEXT_HTML_MIME_TYPE)
-        content = +""
-        contents_body.each { content += _1 }
-      end
-      Result.success(
-        redirection_count: redirection.count, content_type: content_type, content: content)
-    rescue SS::ForbiddenError
-      Result.error(error_code: :link_check_failed_unauthorized, redirection_count: redirection.count)
-    rescue SS::NotFoundError
-      Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
-    rescue => e
-      Rails.logger.warn { "#{e.class} (#{e.message}):\n  #{e.backtrace.join("\n  ")}" }
-      Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
     end
+
+    content_type = contents_headers["content-type"] # Rack::Headers なので小文字でアクセス
+    content = nil
+    if fetch_content && redirection.count == 0 && content_type.present? && content_type.include?(TEXT_HTML_MIME_TYPE)
+      content = +""
+      contents_body.each { content += _1 }
+    end
+    Result.success(
+      redirection_count: redirection.count, content_type: content_type, content: content)
+  rescue *INVALID_URI_ERRORS
+    Result.error(error_code: :link_check_failed_invalid_link, redirection_count: redirection.count)
+  rescue SS::ForbiddenError
+    Result.error(error_code: :link_check_failed_unauthorized, redirection_count: redirection.count)
+  rescue SS::NotFoundError
+    Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
+  rescue => e
+    Rails.logger.error { "#{e.class} (#{e.message}):\n  #{e.backtrace.join("\n  ")}" }
+    Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
+  ensure
+    try_close_all(contents_env, contents_body)
   end
 
-  def build_env(site, full_url)
+  def build_env(site, addressable_full_url)
+    scheme = addressable_full_url.scheme.presence || "http"
+    host = addressable_full_url.host
+    port = addressable_full_url.inferred_port || (scheme == "https" ? 443 : 80)
+
     contents_env = {}
-    contents_env["REQUEST_URI"] = full_url.to_s
-    contents_env[::Rack::PATH_INFO] = full_url.path
+    contents_env["REQUEST_URI"] = addressable_full_url.to_s
+    contents_env[::Rack::PATH_INFO] = addressable_full_url.path
     contents_env[::Rack::REQUEST_METHOD] = ::Rack::GET
-    contents_env[::Rack::REQUEST_PATH] = full_url.path
-    contents_env[::Rack::QUERY_STRING] = full_url.query || ""
+    contents_env[::Rack::REQUEST_PATH] = addressable_full_url.path
+    contents_env[::Rack::QUERY_STRING] = addressable_full_url.query || ""
+    contents_env[::Rack::SCRIPT_NAME] = ""
+    contents_env[::Rack::SERVER_NAME] = host
+    contents_env[::Rack::SERVER_PORT] = port.to_s
+    contents_env[::Rack::SERVER_PROTOCOL] = "HTTP/1.1"
+    contents_env[::Rack::HTTP_HOST] = addressable_full_url.authority
+    contents_env[::Rack::RACK_URL_SCHEME] = scheme
+    contents_env[::Rack::HTTPS] = "on" if scheme == "https"
     contents_env[::Rack::RACK_ERRORS] = $stderr
-    #contents_env[::Rack::RACK_INPUT] = StringIO.new("")
     contents_env[::Rack::Request::HTTP_X_FORWARDED_HOST] = site.domain
     contents_env["ss.site"] = site
+
+    request = ActionDispatch::Request.new(contents_env)
+    ActionDispatch::Request::Session.create(ROUTING_SESSION_STORE, request, ROUTING_SESSION_STORE.default_options)
+
     contents_env
   end
 
-  # Rails.application.call を利用するとログのタギングが解除されてしまうので、
-  # メソッドを呼び出す前に Rails.logger を複製し、メソッドの呼び出し後に復元する
-  def protect_logger_tags(&block)
-    save_logger = Rails.logger
+  def try_close_all(env, body)
+    if body && body.respond_to?(:close)
+      if body.method(:close).arity == 0
+        body.close rescue nil
+      else
+        # Tempfile support
+        body.close(true) rescue nil
+      end
+    end
 
-    dev = LogDev.new(base_logger: Rails.logger)
-    Rails.logger = ActiveSupport::TaggedLogging.logger(dev)
-
-    yield
-  ensure
-    Rails.logger = save_logger if save_logger
+    # Rails.application.routes.call を利用すると Tempfile が自動で閉じられないので手動で閉じるようにする。
+    # see: Rack::TempfileReaper at https://github.com/rack/rack/blob/v3.2.5/lib/rack/tempfile_reaper.rb
+    if env
+      env[Rack::RACK_TEMPFILES]&.each(&:close!) rescue nil
+    end
   end
 end

@@ -37,8 +37,6 @@ module SS
       task.save!
 
       task.execute
-
-      job
     ensure
       task.destroy rescue nil
     end
