@@ -293,7 +293,7 @@ class Cms::LinkChecker
       Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
     rescue => e
       Rails.logger.error { "#{e.class} (#{e.message}):\n  #{e.backtrace.join("\n  ")}" }
-      raise
+      Result.error(error_code: :link_check_failed_not_found, redirection_count: redirection.count)
     end
   end
 
