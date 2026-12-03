@@ -130,4 +130,32 @@ describe Gws::Schedule::AttendancesController, type: :request, dbscope: :example
       expect(plan1.attendances).to be_blank
     end
   end
+
+  context "a member cannot clear self attendance state" do
+    before do
+      get sns_auth_token_path(format: :json)
+      auth_token = response.parsed_body["auth_token"]
+      post sns_login_path(format: :json), params: {
+        'authenticity_token' => auth_token,
+        'item[email]' => user2.email,
+        'item[password]' => ss_pass
+      }
+    end
+
+    it do
+      plan1.attendances.create!(cur_user: user2, attendance_state: "absence")
+
+      blank_params = params.deep_merge(item: { attendance_state: "" })
+      put gws_schedule_attendance_path(site: site, plan_id: plan1, user_id: user2), params: blank_params
+      expect(response.status).to eq 200
+
+      plan1.reload
+      expect(plan1.attendances).to have(1).items
+      plan1.attendances.to_a[0].tap do |attendance|
+        expect(attendance.attendance_state).to eq "absence"
+        expect(attendance.user_id).to eq user2.id
+      end
+      expect(Gws::Schedule::Comment.where(schedule_id: plan1.id)).to be_blank
+    end
+  end
 end

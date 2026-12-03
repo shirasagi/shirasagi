@@ -5,7 +5,7 @@ class Gws::Schedule::Attendance
   embedded_in :schedule, inverse_of: :attendances
   field :attendance_state, type: String
 
-  validates :attendance_state, inclusion: { in: %w(unknown attendance absence), allow_blank: true }
+  validates :attendance_state, presence: true, inclusion: { in: %w(unknown attendance absence), allow_blank: true }
   validates :user_id, uniqueness: { scope: :schedule_id }
 
   permit_params :attendance_state

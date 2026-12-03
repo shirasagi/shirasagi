@@ -87,7 +87,8 @@ class Gws::Schedule::AttendancesController < ApplicationController
     @item.in_updated = params[:_updated] if @item.respond_to?(:in_updated)
 
     render_opts = {
-      location: CGI.unescapeHTML(params[:redirect_to])
+      location: CGI.unescapeHTML(params[:redirect_to]),
+      render: { template: "edit", layout: "ss/ajax" }
     }
 
     result = @item.save
