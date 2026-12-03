@@ -3,6 +3,16 @@ class Gws::Schedule::AttendancePolicy
 
   attr_accessor :cur_site, :cur_user, :cur_plan, :target_user
 
+  class << self
+    def method_missing(name, **kwargs)
+      new(**kwargs).send(name)
+    end
+
+    def respond_to_missing?(name, *)
+      new.respond_to?(name)
+    end
+  end
+
   def edit?
     return false unless cur_plan.member_include?(target_user)
 
