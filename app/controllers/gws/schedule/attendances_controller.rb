@@ -14,7 +14,11 @@ class Gws::Schedule::AttendancesController < ApplicationController
       criteria = Gws::Schedule::Plan.all
       criteria = criteria.site(@cur_site)
       criteria = criteria.without_deleted
-      criteria.find(params[:plan_id])
+
+      plan = criteria.find(params[:plan_id])
+      raise "404" unless plan.attendance_check_enabled?
+
+      plan
     end
   end
 
@@ -68,7 +72,7 @@ class Gws::Schedule::AttendancesController < ApplicationController
     return if safe_params[:text].blank?
 
     safe_params.reverse_merge!(
-      cur_site: @cur_site, cur_user: target_user, cur_schedule: cur_plan, text_type: 'plain'
+      cur_site: @cur_site, cur_user: @cur_user, cur_schedule: cur_plan, text_type: 'plain'
     )
     Gws::Schedule::Comment.create(safe_params)
   end
@@ -86,8 +90,10 @@ class Gws::Schedule::AttendancesController < ApplicationController
     @item.attributes = get_params
     @item.in_updated = params[:_updated] if @item.respond_to?(:in_updated)
 
+    location = SS.path_and_query(params[:redirect_to]) rescue nil
+    location = gws_schedule_plan_path(site: @cur_site, id: cur_plan) if location.blank?
     render_opts = {
-      location: SS.path_and_query(params[:redirect_to]),
+      location: location,
       render: { template: "edit", layout: "ss/ajax" }
     }
 
