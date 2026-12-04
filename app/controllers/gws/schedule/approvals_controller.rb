@@ -9,47 +9,44 @@ class Gws::Schedule::ApprovalsController < ApplicationController
 
   private
 
-  def set_cur_schedule
-    @cur_schedule ||= Gws::Schedule::Plan.find(params[:plan_id])
-  end
-
-  def set_target_user
-    set_cur_schedule
-
-    return if @target_user
-    target_user = Gws::User.site(@cur_site).active.where(id: params[:user_id]).first
-    raise '404' unless target_user
-
-    visible = false
-    visible = true if @cur_schedule.member_include?(target_user)
-    visible = true if !visible && @cur_schedule.readable?(target_user, site: @cur_site)
-    visible = true if !visible && @cur_schedule.allowed?(:read, target_user, site: @cur_site)
-    raise '404' unless visible
-
-    @target_user = target_user
-    @target_user.cur_site = @cur_site
+  def cur_plan
+    @cur_plan ||= begin
+      criteria = Gws::Schedule::Plan.all
+      criteria = criteria.site(@cur_site)
+      criteria = criteria.without_deleted
+      criteria = criteria.where(approval_member_ids: @cur_user.id)
+      criteria.find(params[:plan_id])
+    end
   end
 
   def fix_params
-    set_cur_schedule
-    set_target_user
+    cur_plan
 
-    ret = { cur_user: @target_user }
+    ret = { cur_user: @cur_user }
     ret[:approval_state] = params.dig(:item, :approval_state) if params[:item].present?
     ret
   end
 
+  def set_items
+    # `facility_id: nil` は必須
+    # 同一ユーザーが設備を承認する場合があり、設備承認レコードと区別するため
+    @items ||= cur_plan.approvals.where(user_id: @cur_user.id, facility_id: nil)
+  end
+
   def set_item
-    set_cur_schedule
-    set_target_user
+    @item ||= begin
+      set_items
 
-    cond = { user_id: @target_user.id, facility_id: get_params[:facility_id].to_s.presence }
+      item = @items.first
+      item ||= cur_plan.approvals.build
+      item.attributes = fix_params
+      item
+    end
+  end
 
-    @item = @cur_schedule.approvals.where(cond).first_or_create
-    @item.attributes = fix_params
-  rescue Mongoid::Errors::DocumentNotFound => e
-    return render_destroy(true) if params[:action] == 'destroy'
-    raise e
+  def policy
+    @policy ||= Gws::Schedule::ApprovalPolicy.new(
+      cur_site: @cur_site, cur_user: @cur_user, cur_plan: cur_plan)
   end
 
   def post_comment
@@ -59,33 +56,33 @@ class Gws::Schedule::ApprovalsController < ApplicationController
     return if safe_params[:text].blank?
 
     safe_params.reverse_merge!(
-      cur_site: @cur_site, cur_user: @target_user, cur_schedule: @cur_schedule, text_type: 'plain'
+      cur_site: @cur_site, cur_user: @cur_user, cur_schedule: cur_plan, text_type: 'plain'
     )
     Gws::Schedule::Comment.create(safe_params)
   end
 
   def send_approval_approve_mail
-    exclusion_user_ids = @cur_schedule.members.reject{ |user| user.use_notice?(@cur_schedule) }.map(&:id)
+    exclusion_user_ids = cur_plan.members.reject{ |user| user.use_notice?(cur_plan) }.map(&:id)
     exclusion_user_ids << @cur_user.id
     exclusion_user_ids.uniq!
 
     Gws::Schedule::Notifier::Approval.deliver_approve!(
       cur_site: @cur_site, cur_group: @cur_group, cur_user: @cur_user,
-      to_users: @cur_schedule.members.nin(id: exclusion_user_ids), item: @cur_schedule,
-      url: gws_schedule_plan_url(id: @cur_schedule),
+      to_users: cur_plan.members.nin(id: exclusion_user_ids), item: cur_plan,
+      url: gws_schedule_plan_url(id: cur_plan),
       comment: params.dig(:comment, :text)
     ) rescue nil
   end
 
   def send_approval_deny_mail
-    exclusion_user_ids = @cur_schedule.members.reject{ |user| user.use_notice?(@cur_schedule) }.map(&:id)
+    exclusion_user_ids = cur_plan.members.reject{ |user| user.use_notice?(cur_plan) }.map(&:id)
     exclusion_user_ids << @cur_user.id
     exclusion_user_ids.uniq!
 
     Gws::Schedule::Notifier::Approval.deliver_remand!(
       cur_site: @cur_site, cur_group: @cur_group, cur_user: @cur_user,
-      to_users: @cur_schedule.members.nin(id: exclusion_user_ids), item: @cur_schedule,
-      url: gws_schedule_plan_url(id: @cur_schedule),
+      to_users: cur_plan.members.nin(id: exclusion_user_ids), item: cur_plan,
+      url: gws_schedule_plan_url(id: cur_plan),
       comment: params.dig(:comment, :text)
     ) rescue nil
   end
@@ -93,17 +90,13 @@ class Gws::Schedule::ApprovalsController < ApplicationController
   public
 
   def edit
-    raise "403" unless @cur_schedule.member_include?(@cur_user) ||
-                       @cur_schedule.allowed_for_managers?(:edit, @cur_user, site: @cur_site) ||
-                       @cur_schedule.approval_member?(@cur_user)
+    raise "403" unless policy.edit?
     @item.valid?
     render(layout: 'ss/ajax')
   end
 
   def update
-    raise "403" unless @cur_schedule.member_include?(@cur_user) ||
-                       @cur_schedule.allowed_for_managers?(:edit, @cur_user, site: @cur_site) ||
-                       @cur_schedule.approval_member?(@cur_user)
+    raise "403" unless policy.update?
     @item.attributes = get_params
     #@item.in_updated = params[:_updated] if @item.respond_to?(:in_updated)
     @item.updated = Time.zone.now
@@ -116,11 +109,11 @@ class Gws::Schedule::ApprovalsController < ApplicationController
     if result
       post_comment
 
-      @cur_schedule = @cur_schedule.class.find(@cur_schedule.id) # nocache
-      @cur_schedule.update_approval_state(@cur_user)
-      if @cur_schedule.approval_state == 'approve'
+      # cur_plan = self.cur_plan.class.find(self.cur_plan.id) # nocache
+      cur_plan.update_approval_state(@cur_user)
+      if cur_plan.approval_state == 'approve'
         send_approval_approve_mail
-      elsif @cur_schedule.approval_state == 'deny'
+      elsif cur_plan.approval_state == 'deny'
         send_approval_deny_mail
       end
     end

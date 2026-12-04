@@ -98,7 +98,7 @@ describe Gws::Schedule::ApprovalsController, type: :request, dbscope: :example d
       expect(plan1.comments).to be_blank
 
       put gws_schedule_approval_path(site: site, plan_id: plan1, user_id: user2), params: params
-      expect(response.status).to eq 403
+      expect(response.status).to eq 404
 
       plan1.reload
       expect(plan1.approval_state).to eq "request"
@@ -125,7 +125,7 @@ describe Gws::Schedule::ApprovalsController, type: :request, dbscope: :example d
       expect(plan1.comments).to be_blank
 
       put gws_schedule_approval_path(site: site, plan_id: plan1, user_id: user3), params: params
-      expect(response.status).to eq 403
+      expect(response.status).to eq 404
 
       plan1.reload
       expect(plan1.approval_state).to eq "request"

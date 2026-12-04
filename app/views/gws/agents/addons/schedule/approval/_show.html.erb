@@ -6,11 +6,36 @@
     var val = $this.val();
 
     var $wrap = $this.closest('.approvals');
-    var memberId = $wrap.data('member-id');
 
-    var href = '<%= edit_gws_schedule_approval_path(plan_id: @item, user_id: ':member_id') %>'.replace(':member_id', memberId);
+    var href = '<%= edit_gws_schedule_approval_path(plan_id: @item) %>';
     var query = $.param({
-      item: { approval_state: val, facility_id: $wrap.data('facility-id') },
+      item: { approval_state: val },
+      redirect_to: '<%= request.fullpath %>'
+    });
+
+    var $a = $('<a/>');
+    $a.attr('href', href + '?' + query);
+    $a.colorbox({
+      maxWidth: "80%",
+      maxHeight: "80%",
+      fixed: true,
+      open: true,
+      onClosed: function() {
+        var initValue = $wrap.data('init-value');
+        $wrap.find('.approval').val([initValue]);
+      }});
+  });
+
+  $('input.facility_approval').on('change', function(e) {
+    var $this = $(this);
+    var val = $this.val();
+
+    var $wrap = $this.closest('.facility_approvals');
+    var facilityId = $wrap.data('facility-id')
+
+    var href = '<%= edit_gws_schedule_facility_approval_path(plan_id: @item, facility_id: ':facility_id') %>'.replace(':facility_id', facilityId);
+    var query = $.param({
+      item: { approval_state: val },
       redirect_to: '<%= request.fullpath %>'
     });
 
@@ -43,7 +68,7 @@
         <td><%= gws_public_user_long_name(member.long_name) %></td>
         <td>
           <% approval = @item.approval_member(member) %>
-          <% if member == @cur_user %>
+          <% if Gws::Schedule::ApprovalPolicy.edit?(cur_site: @cur_site, cur_user: @cur_user, cur_plan: @item) %>
             <%= content_tag 'span', class: 'approvals',
                             data: { schedule_id: @item.id.to_s, member_id: member.id, init_value: approval.approval_state || '' } do %>
               <% %w(unknown approve deny).each do |value| %>
@@ -70,12 +95,12 @@
         <td><%= facility.name %></td>
         <td>
           <% approval = @item.approval_facility_member(facility) %>
-          <% if facility.user_ids.include?(@cur_user.id) %>
-            <%= content_tag 'span', class: 'approvals',
+          <% if Gws::Schedule::FacilityApprovalPolicy.edit?(cur_site: @cur_site, cur_user: @cur_user, cur_facility: facility, cur_plan: @item) %>
+            <%= content_tag 'span', class: 'facility_approvals',
                             data: { schedule_id: @item.id.to_s, member_id: @cur_user.id, facility_id: facility.id, init_value: approval.approval_state || '' } do %>
               <% %w(unknown approve deny).each do |value| %>
                 <label class="mr-1">
-                  <%= radio_button_tag("item[approvals][facility-#{facility.id}][state]", value, approval.approval_state == value, class: 'approval') %>
+                  <%= radio_button_tag("item[approvals][facility-#{facility.id}][state]", value, approval.approval_state == value, class: 'facility_approval') %>
                   <%= I18n.t("gws/schedule.options.approval_state.#{value}") %>
                 </label>
               <% end %>

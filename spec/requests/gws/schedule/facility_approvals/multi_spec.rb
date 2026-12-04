@@ -63,7 +63,7 @@ describe Gws::Schedule::ApprovalsController, type: :request, dbscope: :example d
       expect(plan1.approvals).to be_blank
       expect(plan1.comments).to be_blank
 
-      put gws_schedule_approval_path(site: site, plan_id: plan1, user_id: user1), params: params
+      put gws_schedule_facility_approval_path(site: site, plan_id: plan1, facility_id: facility1), params: params
       expect(response.status).to eq 302
       expect(response.location).to eq Addressable::URI.join(default_host, params[:redirect_to]).to_s
 
@@ -108,8 +108,8 @@ describe Gws::Schedule::ApprovalsController, type: :request, dbscope: :example d
       expect(plan1.approvals).to be_blank
       expect(plan1.comments).to be_blank
 
-      put gws_schedule_approval_path(site: site, plan_id: plan1, user_id: user2), params: params
-      expect(response.status).to eq 403
+      put gws_schedule_facility_approval_path(site: site, plan_id: plan1, facility_id: facility1), params: params
+      expect(response.status).to eq 404
 
       plan1.reload
       expect(plan1.approval_state).to eq "request"
@@ -135,8 +135,8 @@ describe Gws::Schedule::ApprovalsController, type: :request, dbscope: :example d
       expect(plan1.approvals).to be_blank
       expect(plan1.comments).to be_blank
 
-      put gws_schedule_approval_path(site: site, plan_id: plan1, user_id: user3), params: params
-      expect(response.status).to eq 403
+      put gws_schedule_facility_approval_path(site: site, plan_id: plan1, facility_id: facility1), params: params
+      expect(response.status).to eq 404
 
       plan1.reload
       expect(plan1.approval_state).to eq "request"
@@ -162,7 +162,7 @@ describe Gws::Schedule::ApprovalsController, type: :request, dbscope: :example d
       expect(plan1.approvals).to be_blank
       expect(plan1.comments).to be_blank
 
-      put gws_schedule_approval_path(site: site, plan_id: plan1, user_id: user4), params: params
+      put gws_schedule_facility_approval_path(site: site, plan_id: plan1, facility_id: facility1), params: params
       expect(response.status).to eq 302
       expect(response.location).to eq Addressable::URI.join(default_host, params[:redirect_to]).to_s
 
@@ -206,7 +206,7 @@ describe Gws::Schedule::ApprovalsController, type: :request, dbscope: :example d
       expect(plan1.approvals).to be_blank
       expect(plan1.comments).to be_blank
 
-      put gws_schedule_approval_path(site: site, plan_id: plan1, user_id: user5), params: params
+      put gws_schedule_facility_approval_path(site: site, plan_id: plan1, facility_id: facility1), params: params
       expect(response.status).to eq 404
 
       plan1.reload
