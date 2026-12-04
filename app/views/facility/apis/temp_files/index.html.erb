@@ -1,7 +1,7 @@
 <%= jquery do %>
   SS.ajaxForm("form.user-file", {
     success: function() {
-      $("<div />").load("<%= url_for(action: :index) %>", function(data, status) {
+      $("<div />").load(<%== url_for(action: :index).to_json %>, function(data, status) {
         $.colorbox.prep($(this).contents());
       });
     }

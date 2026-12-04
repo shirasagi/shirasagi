@@ -65,7 +65,7 @@
     var in_imap_password = dl.find('.in_imap_password').val();
 
     $.ajax({
-      url: '<%= url_for action: :test_connection %>',
+      url: <%== (url_for action: :test_connection).to_json %>,
       method: 'POST',
       data: {
         item: {

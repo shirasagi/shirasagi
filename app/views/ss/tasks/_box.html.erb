@@ -90,7 +90,7 @@
 
   var reload = function () {
     $.ajax({
-      url: "<%= url %>",
+      url: <%== url.to_json %>,
       data: { head_logs: <%= limit %> },
       cache: false,
       success: function (data) {

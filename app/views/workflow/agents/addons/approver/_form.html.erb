@@ -88,10 +88,10 @@
 
     messages = [];
     if (linePostConfirm()) {
-      messages.push("<%= t("cms.confirm.line_post_enabled") %>")
+      messages.push(<%== t("cms.confirm.line_post_enabled").to_json %>)
     }
     if (twitterPostConfirm()) {
-      messages.push("<%= t("cms.confirm.twitter_post_enabled") %>")
+      messages.push(<%== t("cms.confirm.twitter_post_enabled").to_json %>)
     }
     return messages;
   });

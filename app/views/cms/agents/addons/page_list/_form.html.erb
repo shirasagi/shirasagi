@@ -3,7 +3,7 @@
 
 <%= code_editor "##{addon[:id]} .html", mode: :html %>
 <%= jquery do %>
-  var $addon = $("<%= "##{addon[:id]}" %>");
+  var $addon = $(<%== "##{addon[:id]}".to_json %>);
   var $loopFormatSelect = $addon.find("select[name='item[loop_format]']");
 
   if ($loopFormatSelect.length) {

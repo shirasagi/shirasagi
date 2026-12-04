@@ -29,7 +29,7 @@ var deselectEdge = function() {
   var v2 = edge.find(".ajax-selected tbody tr").length > 0;
 
   if (v1 || v2) {
-    if (!confirm("<%= t("ss.confirm.delete") %>")) {
+    if (!confirm(<%== t("ss.confirm.delete").to_json %>)) {
       return false;
     }
   }

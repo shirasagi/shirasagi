@@ -9,12 +9,12 @@ state.remove();
 
 <% if @item.allowed?(:release, @cur_user, site: @cur_site) %>
 $("<input />").attr("type", "submit").attr("name", "publish_save").attr("class", "publish_save").
-  attr("value", '<%= t("ss.buttons.publish_save") %>').insertAfter("#item-form input.save");
+  attr("value", <%== t("ss.buttons.publish_save").to_json %>).insertAfter("#item-form input.save");
 <% end %>
 
 <% if %w(ready public).include?(@item.state) %>
   <% if @item.allowed?(:close, @cur_user, site: @cur_site) %>
-  $(".save").val('<%= t("ss.buttons.closed_save") %>');
+  $(".save").val(<%== t("ss.buttons.closed_save").to_json %>);
   <% else %>
   $(".save").remove();
   <% end %>

@@ -1,6 +1,6 @@
 <%= jquery do %>
   $('#item-form footer.send').prepend(
-    '<div class="footer-notice"><%= I18n.t("cms.confirm.check_accessibility_manually") %></div>'
+    <%== tag.div(I18n.t("cms.confirm.check_accessibility_manually"), class: "footer-notice").to_json %>
   );
 <% end %>
 <%= render template: 'ss/crud/edit' %>

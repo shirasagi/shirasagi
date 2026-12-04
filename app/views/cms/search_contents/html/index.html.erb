@@ -3,7 +3,7 @@
   result = $(".result");
   $(".search").on("click", function (e) {
     var data, keyword, option, path;
-    path = "<%= cms_apis_contents_html_path %>";
+    path = <%== cms_apis_contents_html_path.to_json %>;
     keyword = $(".keyword").val();
     option = $(".option:checked").val();
     data = {
@@ -41,7 +41,7 @@
     part_ids = $("input[name='part_ids[]']:checked:enabled");
     layout_ids = $("input[name='layout_ids[]']:checked:enabled");
     if (keyword !== "" && (page_ids.length || part_ids.length || layout_ids.length)) {
-      if (confirm("<%= t('cms.apis.contents.confirm_message') %>")) {
+      if (confirm(<%== t('cms.apis.contents.confirm_message').to_json %>)) {
         return true;
       }
     }

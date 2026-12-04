@@ -1,5 +1,5 @@
 <%= jquery do %>
-  SS_ReplaceFile.instance().renderConfirm("<%= url_for(action: :delete) %>");
+  SS_ReplaceFile.instance().renderConfirm(<%== url_for(action: :delete).to_json %>);
 <% end %>
 
 <%= form_for :item, url: { action: :destroy }, html: { method: :delete, id: "ajax-form", multipart: true } do |f| %>

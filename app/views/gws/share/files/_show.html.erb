@@ -1,9 +1,9 @@
 <%= jquery do %>
   <% if @folder -%>
-    $(".clipboard-copy-button").attr("data-text", location.origin + "<%= gws_share_folder_file_path %>");
+    $(".clipboard-copy-button").attr("data-text", location.origin + <%== gws_share_folder_file_path.to_json %>);
     SS_Clipboard.renderCopy();
   <% else -%>
-    $(".clipboard-copy-button").attr("data-text", location.origin + "<%= gws_share_file_path %>");
+    $(".clipboard-copy-button").attr("data-text", location.origin + <%== gws_share_file_path.to_json %>);
     SS_Clipboard.renderCopy();
   <% end -%>
 <% end %>

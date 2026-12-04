@@ -6,7 +6,7 @@
       return;
     }
 
-    var columnsUrl = '<%= cms_apis_form_column_names_path(id: 'FORM_ID', format: :json) %>';
+    var columnsUrl = <%== cms_apis_form_column_names_path(id: 'FORM_ID', format: :json).to_json %>;
     columnsUrl = columnsUrl.replace('FORM_ID', formId);
     $('#example_export_columns').val('Loading...');
 

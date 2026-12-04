@@ -29,7 +29,7 @@
       query = '?' + $.param(query);
     }
 
-    location.href = '<%= gws_facility_state_main_path %>/daily/' + ymd + query;
+    location.href = <%== gws_facility_state_main_path.to_json %> + '/daily/' + ymd + query;
 
     e.preventDefault();
     return false;

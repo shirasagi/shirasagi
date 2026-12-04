@@ -35,8 +35,8 @@
       Backlink_Checker.url         = <%== cms_apis_backlink_check_path(format: "json").to_json %>;
     <% end %>
 
-    Form_Preview.page_route        = "<%= @item.try(:route) %>";
-    Form_Preview.form_preview_path = "<%= cms_form_preview_path(path: "#{tryb{@cur_node.filename + "/"}}.html") %>";
+    Form_Preview.page_route        = <%== @item.try(:route).to_s.to_json %>;
+    Form_Preview.form_preview_path = <%== cms_form_preview_path(path: "#{tryb{@cur_node.filename + "/"}}.html").to_json %>;
 
     <% if source_cleaner_conf[:source_cleaner].present? || source_cleaner_conf[:source_cleaner_site_setting].present? %>
       Cms_Source_Cleaner.config = <%= raw source_cleaner_conf.to_json %>
@@ -79,7 +79,7 @@
   </dl>
 
   <%= jquery do %>
-    var hostUrl = "<%= @cur_site.url %>";
+    var hostUrl = <%== @cur_site.url.to_json %>;
     $('#addon-cms-agents-addons-body a.ajax-box.related-pages').data('on-select', function ($item) {
       var data = $item.closest("[data-id]");
       var href = hostUrl + data.find(".filename").text();

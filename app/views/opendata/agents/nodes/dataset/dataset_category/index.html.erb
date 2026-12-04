@@ -1,6 +1,6 @@
 <%= jquery do %>
 
-  $(".crumbs .page:last").text('<%= @item.name %>');
+  $(".crumbs .page:last").text(<%== @item.name.to_json %>);
 
 <% end %>
 

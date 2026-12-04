@@ -2,12 +2,12 @@
   var options = {};
   options.request_url = SS_Preview.workflowPath.request;
   if (!options.request_url) {
-    options.request_url = "<%= SS.request_path(request) %>";
+    options.request_url = <%== SS.request_path(request).to_json %>;
   }
-  options.workflow_node = "workflow" + "<%= @item.parent ? @item.parent.id : "" %>";
+  options.workflow_node = "workflow" + <%== (@item.parent ? @item.parent.id : "").to_json %>;
   options.user_id = <%= @cur_user.id %>;
   options.errors = {};
-  options.errors.not_select = "<%= @model.t :workflow_approvers %><%= t("errors.messages.not_select") %>";
+  options.errors.not_select = <%== "#{@model.t(:workflow_approvers)}#{t("errors.messages.not_select")}".to_json %>;
   options.paths = {};
   options.paths.wizard = <%== cms_apis_preview_workflow_wizard_path.to_json %>;
   options.paths.pages = <%== "/.s#{@cur_site.id}/workflow/pages/#{@item.id}".to_json %>;

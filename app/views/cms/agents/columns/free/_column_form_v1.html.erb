@@ -130,7 +130,7 @@
   <%= jquery do %>
     Cms_Column_Free.render(<%== "##{id}".to_json %>, <%== { objectName: f.object_name, editorId: "##{editor_id}" }.to_json %>);
 
-    var hostUrl = "<%= @cur_site.url %>";
+    var hostUrl = <%== @cur_site.url.to_json %>;
 
     var insertContent = function(unique_id, cont) {
       if (typeof tinymce !== "undefined") {

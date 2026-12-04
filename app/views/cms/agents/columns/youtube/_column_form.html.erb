@@ -39,20 +39,20 @@
       var $urlField = $block.find('input[name*="[in_wrap][url]"]');
       var url = $urlField.val();
       if (!url) {
-        alert("<%= (I18n.t('errors.messages.input_youtube_url')) %>");
+        alert(<%== (I18n.t('errors.messages.input_youtube_url')).to_json %>);
         return;
       }
       var $titleField = $block.find('input[name*="[in_wrap][title]"]');
-      $.get("<%= cms_apis_youtube_title_path %>", { url: url })
+      $.get(<%== cms_apis_youtube_title_path.to_json %>, { url: url })
         .done(function(data) {
           if (data.title) {
             $titleField.val(data.title);
           } else {
-            alert("<%= (I18n.t('errors.messages.youtube_title_fetch_failed')) %>" + (data.error ? ': ' + data.error : ''));
+            alert(<%== (I18n.t('errors.messages.youtube_title_fetch_failed')).to_json %> + (data.error ? ': ' + data.error : ''));
           }
         })
         .fail(function() {
-          alert("<%= (I18n.t('errors.messages.network_error')) %>");
+          alert(<%== (I18n.t('errors.messages.network_error')).to_json %>);
         });
     });
   <% end %>

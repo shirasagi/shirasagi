@@ -17,21 +17,21 @@ SS.ready(function() {
   var retries = 0;
   var timer = setInterval(function() {
     $.ajax({
-      url: "<%= cms_all_contents_moves_path(format: :json) %>",
+      url: <%== cms_all_contents_moves_path(format: :json).to_json %>,
       dataType: "json",
       timeout: 10000,
       success: function(data) {
         retries = 0;
         if (data && data.state !== "checking") {
           clearInterval(timer);
-          location.href = "<%= cms_all_contents_moves_path %>";
+          location.href = <%== cms_all_contents_moves_path.to_json %>;
         }
       },
       error: function() {
         retries++;
         if (retries >= maxRetries) {
           clearInterval(timer);
-          SS.notice("<%= j t('ss.notice.failed_to_check_status') %>");
+          SS.notice(<%== t('ss.notice.failed_to_check_status').to_json %>);
         }
       }
     });

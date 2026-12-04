@@ -26,5 +26,5 @@
 </div>
 
 <%= jquery do %>
-  var bot = new Chat_Bot("#chat-<%= chat_node.id %>", "<%= url %>");
+  var bot = new Chat_Bot("#chat-<%= chat_node.id %>", <%== url.to_json %>);
 <% end %>

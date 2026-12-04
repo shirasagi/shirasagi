@@ -8,11 +8,11 @@ licenses = Opendata::License.site(@cur_site).and_public.sort(order: 1).map { |c|
 
 <% if @item.allowed?(:release, @cur_user, site: @cur_site, node: @cur_node, owned: true) %>
 $("<input />").attr("type", "submit").attr("name", "publish_save").attr("class", "publish_save").
-  attr("value", '<%= t("ss.buttons.publish_save") %>').insertAfter("#item-form input.save");
+  attr("value", <%== t("ss.buttons.publish_save").to_json %>).insertAfter("#item-form input.save");
 <% end %>
 
 <% if @item.allowed?(:close, @cur_user, site: @cur_site, node: @cur_node, owned: true) %>
-$(".save").val("<%= t("ss.buttons.closed_save") %>");
+$(".save").val(<%== t("ss.buttons.closed_save").to_json %>);
 <% else %>
 $(".save").remove();
 <% end %>

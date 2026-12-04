@@ -1,7 +1,7 @@
 <%= code_editor "#mod-uploader-text", filename: @item.filename, readonly: true %>
 
 <%= jquery do %>
-$(".clipboard-copy-button").attr("data-text", "<%= @item.full_url %>");
+$(".clipboard-copy-button").attr("data-text", <%== @item.full_url.to_json %>);
 SS_Clipboard.renderCopy();
 <% end %>
 

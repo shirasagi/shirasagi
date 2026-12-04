@@ -2,7 +2,7 @@
  <%= jquery do %>
   $(".confirm").on("click", function (event) {
     $.ajax({
-      url: "<%= mypage_path %>notice/confirm.html",
+      url: <%== "#{mypage_path}notice/confirm.html".to_json %>,
       type: "GET",
       success: function (data) {
         $("#my-notice").html(data);

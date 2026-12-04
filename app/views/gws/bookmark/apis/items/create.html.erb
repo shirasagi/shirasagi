@@ -1,5 +1,5 @@
 <%= jquery do %>
-var bookmark = new Gws_Bookmark('.gws-bookmark-head', "<%= @bookmark_default_name %>")
+var bookmark = new Gws_Bookmark('.gws-bookmark-head', <%== @bookmark_default_name.to_s.to_json %>)
 bookmark.renderCreate();
 <% end %>
 <% @bookmark = ::Gws::Bookmark::Item.new(@bookmark_default) %>

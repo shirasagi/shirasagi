@@ -4,7 +4,7 @@
   end
 %>
 <%= jquery do %>
-new Cms_Move("form#item-form", "<%= cms_apis_contents_html_path %>", "<%= @source %>", <%= @link_check.present? %>);
+new Cms_Move("form#item-form", <%== cms_apis_contents_html_path.to_json %>, <%== @source.to_json %>, <%= @link_check.present? %>);
 <% end %>
 
 <%= form_for :item, url: { action: :move }, html: { id: "item-form", method: :put, multipart: true, autocomplete: :off } do |f| %>

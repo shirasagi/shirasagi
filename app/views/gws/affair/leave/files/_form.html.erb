@@ -29,7 +29,7 @@ $('a.select-affair-file').on("click", function () {
     href = href.replace("UID", uid);
     $(this).attr("href", href);
   } else {
-    alert("<%= t("gws/affair.notice.select_target_user") %>");
+    alert(<%== t("gws/affair.notice.select_target_user").to_json %>);
     return false;
   }
 
@@ -38,7 +38,7 @@ $('a.select-affair-file').on("click", function () {
     href = href.replace("YMD", ymd);
     $(this).attr("href", href);
   } else {
-    alert("<%= t("gws/affair.notice.select_start_at_date") %>");
+    alert(<%== t("gws/affair.notice.select_start_at_date").to_json %>);
     return false;
   }
 });
@@ -51,7 +51,7 @@ $('a.select-special-leaves').on("click", function () {
     href = href.replace("UID", uid);
     $(this).attr("href", href);
   } else {
-    alert("<%= t("gws/affair.notice.select_target_user") %>");
+    alert(<%== t("gws/affair.notice.select_target_user").to_json %>);
     return false;
   }
 });
@@ -61,7 +61,7 @@ var showEffectiveAnnualLeaveMinutes = function() {
   var type = $('[name="item[leave_type]"]').val();
   var ymd = $('[name="item[start_at_date]"]').val();
   var uid = $('.ajax-selected [name="item[target_user_id]"]').val();
-  var href = '<%= gws_affair_leave_apis_annual_leaves_path(uid: "UID", year_month_day: "YMD") %>';
+  var href = <%== gws_affair_leave_apis_annual_leaves_path(uid: "UID", year_month_day: "YMD").to_json %>;
 
   if (type == "annual_leave" && ymd && uid) {
     ymd = ymd.replace(/\//g, '');

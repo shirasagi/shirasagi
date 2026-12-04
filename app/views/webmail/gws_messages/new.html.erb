@@ -1,7 +1,7 @@
 <%= jquery do %>
   Gws_Memo_Message.render();
   $(".js-send").on("click", function() {
-    if (!confirm('<%= I18n.t("gws/memo/message.confirm.send") %>')) {
+    if (!confirm(<%== I18n.t("gws/memo/message.confirm.send").to_json %>)) {
     return false;
     }
   });

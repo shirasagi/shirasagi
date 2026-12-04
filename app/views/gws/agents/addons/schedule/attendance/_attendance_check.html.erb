@@ -29,8 +29,8 @@
     var $wrap = $this.closest('.attendances');
     var memberId = $wrap.data('member-id');
 
-    var href = '<%= edit_gws_schedule_attendance_path(plan_id: @item, user_id: ':member_id') %>'.replace(':member_id', memberId);
-    var query = $.param({ item: { attendance_state: val }, redirect_to: '<%= request.fullpath %>' });
+    var href = <%== edit_gws_schedule_attendance_path(plan_id: @item, user_id: ':member_id').to_json %>.replace(':member_id', memberId);
+    var query = $.param({ item: { attendance_state: val }, redirect_to: <%== request.fullpath.to_json %> });
 
     var $a = $('<a/>');
     $a.attr('href', href + '?' + query);

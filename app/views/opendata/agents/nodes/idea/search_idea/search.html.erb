@@ -16,7 +16,7 @@ for(var i=0;pair[i];i++) {
 }
 $(".tag a.more").colorbox({ fixed: true, height: "80%" });
 $('select[name="s[tag]"]').on("change", function() {
-  if($(this).val() == "<%= I18n.t('ss.links.more') %>") {
+  if($(this).val() == <%== I18n.t('ss.links.more').to_json %>) {
     $(this).val('');
     $(this).parents('.tag').find('.more').trigger("click");
   }

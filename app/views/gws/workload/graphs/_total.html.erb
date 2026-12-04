@@ -43,7 +43,7 @@ new Chart(canvas, {
       x: {
         title: {
           display: true,
-          text: "<%= t("gws/workload.graph.total.x") %>",
+          text: <%== t("gws/workload.graph.total.x").to_json %>,
           font: {
             size: 16
           }
@@ -57,7 +57,7 @@ new Chart(canvas, {
         position: 'left',
         title: {
           display: true,
-          text: "<%= t("gws/workload.graph.total.y") %>",
+          text: <%== t("gws/workload.graph.total.y").to_json %>,
           font: {
             size: 16
           }

@@ -38,7 +38,7 @@ new Chart(canvas, {
       x: {
         title: {
           display: true,
-          text: "<%= t("gws/workload.graph.overtime.x") %>",
+          text: <%== t("gws/workload.graph.overtime.x").to_json %>,
           font: {
             size: 16
           }
@@ -51,7 +51,7 @@ new Chart(canvas, {
       y: {
         title: {
           display: true,
-          text: "<%= t("gws/workload.graph.overtime.y") %>",
+          text: <%== t("gws/workload.graph.overtime.y").to_json %>,
           font: {
             size: 16
           }

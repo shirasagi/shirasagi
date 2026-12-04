@@ -35,7 +35,7 @@
 <%= javascript_include_tag "choices" %>
 <%= jquery do %>
 // Cms_Site_Search.render();
-Cms_Site_Search_History.render(".cms-site-search .search-form", "<%= @cur_node.full_url %>");
+Cms_Site_Search_History.render(".cms-site-search .search-form", <%== @cur_node.full_url.to_json %>);
 <% end %>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
@@ -113,8 +113,8 @@ Cms_Site_Search_History.render(".cms-site-search .search-form", "<%= @cur_node.f
               searchResultLimit: 20,
               removeItemButton: true,
               shouldSort: false,
-              noResultsText: '<%= t('cms.site_search.no_results') %>',
-              noChoicesText: '<%= t('cms.site_search.no_choices') %>',
+              noResultsText: <%== t('cms.site_search.no_results').to_json %>,
+              noChoicesText: <%== t('cms.site_search.no_choices').to_json %>,
               itemSelectText: '',
               maxItemText: (max) => `${max} <%= t('cms.site_search.max_item') %>`,
             });
@@ -144,8 +144,8 @@ Cms_Site_Search_History.render(".cms-site-search .search-form", "<%= @cur_node.f
             searchResultLimit: 20,
             removeItemButton: true,
             shouldSort: false,
-            noResultsText: '<%= t('cms.site_search.no_results') %>',
-            noChoicesText: '<%= t('cms.site_search.no_choices') %>',
+            noResultsText: <%== t('cms.site_search.no_results').to_json %>,
+            noChoicesText: <%== t('cms.site_search.no_choices').to_json %>,
             itemSelectText: '',
             maxItemText: (max) => `${max} <%= t('cms.site_search.max_item') %>`,
           });
