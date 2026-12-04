@@ -101,8 +101,11 @@ class Gws::Schedule::ApprovalsController < ApplicationController
     #@item.in_updated = params[:_updated] if @item.respond_to?(:in_updated)
     @item.updated = Time.zone.now
 
+    location = SS.path_and_query(params[:redirect_to]) rescue nil
+    location = gws_schedule_plan_path(site: @cur_site, id: cur_plan) if location.blank?
     render_opts = {
-      location: CGI.unescapeHTML(params[:redirect_to])
+      location: location,
+      render: { template: "edit", layout: "ss/ajax" }
     }
 
     result = @item.save
