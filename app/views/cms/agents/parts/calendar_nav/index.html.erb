@@ -1,4 +1,4 @@
-<%= jquery do %> Event_Calendar.render("<%= raw @cur_part.url %>"); <% end %>
+<%= jquery do %> Event_Calendar.render(<%== @cur_part.url.to_json %>); <% end %>
 
 <div class="event-calendar">
   <nav class="calendar-nav" aria-label="<%= t("cms.event_calendar") %>">

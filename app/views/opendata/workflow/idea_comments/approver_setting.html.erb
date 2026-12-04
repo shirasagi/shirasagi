@@ -5,7 +5,7 @@ $(".workflow-route-cancel").on("click", function (e) {
   uri = [];
   uri[0] = location.pathname.split("/")[0];
   uri[1] = location.pathname.split("/")[1];
-  uri[2] = "opendata" + '<%= @cur_node? @cur_node.id : "" %>';
+  uri[2] = "opendata" + <%== (@cur_node? @cur_node.id : "").to_json %>;
   uri[3] = "workflow";
   uri[4] = "idea_comments";
   uri[5] = location.pathname.split("/")[6];
@@ -31,8 +31,8 @@ $(".workflow-route-cancel").on("click", function (e) {
 
 });
 $(".workflow-multi-select").multiSelect({
-  selectionHeader: '<div class="selectionHeader"><%= t "workflow.request_to" %></div>',
-  selectableHeader: '<div class="selectableHeader"><%= t "workflow.selectable_users" %></div>'
+  selectionHeader: <%== tag.div(t("workflow.request_to"), class: "selectionHeader").to_json %>,
+  selectableHeader: <%== tag.div(t("workflow.selectable_users"), class: "selectableHeader").to_json %>
 
 });
 $(".ms-container").each(function () {

@@ -6,7 +6,7 @@
   });
 
   $el.find("img").on("error", function() {
-    $(this).closest(".image").text('<%= I18n.t('simple_captcha.captcha_error') %>');
+    $(this).closest(".image").text(<%== I18n.t('simple_captcha.captcha_error').to_json %>);
   });
 <% end %>
 

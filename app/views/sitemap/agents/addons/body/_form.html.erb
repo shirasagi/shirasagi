@@ -12,7 +12,7 @@
           sitemap_deny_urls: $("#item_sitemap_deny_urls").data("editor").getValue()
         }
       },
-      url: "<%= export_urls_sitemap_pages_path %>",
+      url: <%== export_urls_sitemap_pages_path.to_json %>,
       success: function (data) {
         $("#item_sitemap_urls").data("editor").setValue(data);
       },

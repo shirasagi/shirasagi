@@ -67,7 +67,7 @@
       $(".reminder-conditions tr").each(function() { changeIntervalMax(this); });
       $(".reminder-conditions tr .interval_type").each(function() { setIntervalStep(this) });
       $(".reminder-conditions tr .interval_type").each(function() { setIntervalMax(this) });
-      SS.notice('<%= t('gws/reminder.notification.created') %>');
+      SS.notice(<%== t('gws/reminder.notification.created').to_json %>);
     },
     error: function(data) { alert("Error"); }
   });

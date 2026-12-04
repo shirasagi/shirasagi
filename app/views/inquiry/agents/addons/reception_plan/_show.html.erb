@@ -5,7 +5,8 @@ return if @item.reception_start_date.blank? && @item.reception_close_date.blank?
 %>
 <% if !@item.reception_enabled? %>
 <%= jquery do %>
-  $('#addon-basic dd a[href="<%= @item.full_url %>"]').replaceWith("<%= @item.full_url %>");
+  var url = <%== @item.full_url.to_json %>;
+  $('#addon-basic dd a').filter(function() { return this.getAttribute("href") === url; }).replaceWith(function() { return document.createTextNode(url); });
 <% end %>
 <% end %>
 <dl class="see">

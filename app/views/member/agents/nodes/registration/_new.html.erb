@@ -122,6 +122,6 @@
 
 <%= jquery do %>
   $("button[name='postal-code-search']").postalCodeSearch({
-    path: "<%= "#{@cur_node.url}postal_code" %>"
+    path: <%== "#{@cur_node.url}postal_code".to_json %>
   });
 <% end %>

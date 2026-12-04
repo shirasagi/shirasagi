@@ -54,11 +54,11 @@
     setTimeout(function() {
       $.ajax({
         type: 'POST',
-        url: '<%= read_gws_qna_topic_path %>',
+        url: <%== read_gws_qna_topic_path.to_json %>,
         dataType: 'json',
         success: function(data) {
           var browsedAt = formatDate(new Date(data.browsed_at));
-          $('tr[data-user-id=<%= @cur_user.id %>] span.browsed').text('<%= I18n.t('gws/qna.options.browsed_state.read') %><time>' + browsedAt + '</time>');
+          $('tr[data-user-id=<%= @cur_user.id %>] span.browsed').text(<%== I18n.t('gws/qna.options.browsed_state.read').to_json %> + '<time>' + browsedAt + '</time>');
         },
         error: function(req, status, error) {
           $('tr[data-user-id=<%= @cur_user.id %>] span.browsed').text(error);

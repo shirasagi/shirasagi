@@ -22,12 +22,12 @@
   <% if @cur_node.show_point? %>
 
   // show point
-    Opendata_Point.render("<%= path_prefix %><%= @cur_page.point_url %>");
+    Opendata_Point.render(<%== "#{path_prefix}#{@cur_page.point_url}".to_json %>);
   <% end %>
 
   // show comment
   $.ajax({
-  url: "<%= path_prefix %><%= @cur_page.comment_url %>",
+  url: <%== "#{path_prefix}#{@cur_page.comment_url}".to_json %>,
   success: function(data) {
   $("#idea-comments").html(data);
   }
@@ -36,7 +36,7 @@
 
   // show related_dataset
     $.ajax({
-    url: "<%= path_prefix %><%= @cur_page.related_dataset_url %>",
+    url: <%== "#{path_prefix}#{@cur_page.related_dataset_url}".to_json %>,
     success: function(data) {
     $("#related_dataset").html(data);
     }
@@ -47,7 +47,7 @@
 
   // show related_app
     $.ajax({
-    url: "<%= path_prefix %><%= @cur_page.related_app_url %>",
+    url: <%== "#{path_prefix}#{@cur_page.related_app_url}".to_json %>,
     success: function(data) {
     $("#related_app").html(data);
     }

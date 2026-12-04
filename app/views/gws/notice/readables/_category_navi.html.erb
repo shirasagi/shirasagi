@@ -1,9 +1,9 @@
 <%= jquery do %>
   var navi = new Gws_Category_Navi('.gws-category-navi');
   <% if @selected_folder %>
-    navi.setBaseUrl('<%= url_for(action: :index, folder_id: @selected_folder.id, category_id: 'ID') %>');
+    navi.setBaseUrl(<%== url_for(action: :index, folder_id: @selected_folder.id, category_id: 'ID').to_json %>);
   <% else %>
-    navi.setBaseUrl('<%= url_for(action: :index, category_id: 'ID') %>');
+    navi.setBaseUrl(<%== url_for(action: :index, category_id: 'ID').to_json %>);
   <% end %>
   navi.render(<%== @categories.to_json(only: %i(_id name), methods: :trailing_name) %>);
 <% end %>

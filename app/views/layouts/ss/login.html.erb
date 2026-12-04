@@ -34,7 +34,7 @@
 </aside>
 
 <% if notice %>
-<script> SS.notice('<%= br notice %>', <%== flash[:notice_options].to_json %>); </script>
+<script> SS.notice(<%== (br notice).to_json %>, <%== flash[:notice_options].to_json %>); </script>
 <% end %>
 
 <article id="main">

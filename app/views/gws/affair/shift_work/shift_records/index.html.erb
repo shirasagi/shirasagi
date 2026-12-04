@@ -9,11 +9,11 @@
 
 <%= jquery do %>
 var yearNavi = new Gws_Category_Navi('.year-navi');
-yearNavi.setBaseUrl('<%= url_for(year: "ID", month: format('%02d', @cur_month)) %>');
+yearNavi.setBaseUrl(<%== url_for(year: "ID", month: format('%02d', @cur_month)).to_json %>);
 yearNavi.render(<%== year_items %>, { hideClose: true });
 
 var monthNavi = new Gws_Category_Navi('.month-navi');
-monthNavi.setBaseUrl('<%= url_for(year: @cur_year, month: "ID") %>');
+monthNavi.setBaseUrl(<%== url_for(year: @cur_year, month: "ID").to_json %>);
 monthNavi.render(<%== month_items %>, { hideClose: true });
 <% end %>
 

@@ -1,8 +1,8 @@
 <%= jquery do %>
-  SS_AjaxFile.errors.entityTooLarge = "<%= I18n.t('errors.messages.request_entity_too_large') %>";
+  SS_AjaxFile.errors.entityTooLarge = <%== I18n.t('errors.messages.request_entity_too_large').to_json %>;
   new SS_AjaxFile(null, {
-    indexPath: "<%= url_for(action: :index) %>",
-    selectedFilesPath: "<%= url_for(action: :selected_files) %>",
+    indexPath: <%== url_for(action: :index).to_json %>,
+    selectedFilesPath: <%== url_for(action: :selected_files).to_json %>,
     pathOptions: <%== { file_size: params[:file_size] }.to_json %>
   });
   SS_SearchUI.modal();

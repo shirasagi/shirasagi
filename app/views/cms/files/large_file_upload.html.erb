@@ -64,9 +64,9 @@
 <%= jquery do %>
 new SS_Large_File_Upload(
   $('.import-button'), {
-    initUrl: '<%= init_url %>',
-    createUrl: '<%= create_url %>',
-    finalizeUrl: '<%= finalize_url %>'
+    initUrl: <%== init_url.to_json %>,
+    createUrl: <%== create_url.to_json %>,
+    finalizeUrl: <%== finalize_url.to_json %>
     }
 )
 <% end %>

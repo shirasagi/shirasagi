@@ -10,7 +10,7 @@
   $(".reset-state").on("click", function() {
     $.ajax({
       type: "POST",
-      url: "<%= url_for(action: :reset_state, format: :json) %>",
+      url: <%== url_for(action: :reset_state, format: :json).to_json %>,
       success: function(data) {
         $(".state").text(data.state)
         if ($(".state").html().match(/(ready|running)/)) {

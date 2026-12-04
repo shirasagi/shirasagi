@@ -1,6 +1,6 @@
 <%= jquery do %>
 $(".remove-template").on("click", function(){
-  if (!confirm("<%= t("ss.confirm.delete") %>")) {
+  if (!confirm(<%== t("ss.confirm.delete").to_json %>)) {
     return false;
   };
 });

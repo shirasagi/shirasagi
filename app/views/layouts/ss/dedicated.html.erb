@@ -47,7 +47,7 @@
   <% if notice %>
     <%= jquery do %>
       if (window.opener) {
-        var message1 = { type: "ss.notice", payload: { body: '<%= br notice %>', options: <%== flash[:notice_options].to_json %> } };
+        var message1 = { type: "ss.notice", payload: { body: <%== (br notice).to_json %>, options: <%== flash[:notice_options].to_json %> } };
         var message2 = { type: "ss.close" };
         window.opener.postMessage([ message1, message2 ], "*");
       }

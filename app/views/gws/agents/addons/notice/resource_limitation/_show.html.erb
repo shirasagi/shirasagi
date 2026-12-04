@@ -35,7 +35,7 @@
   var $el = $("#<%= addon[:id] %>");
 
   $el.find('button[name=reclaim_total_size]').on('click', function() {
-    var $form = $("<form />", { action: "<%= url_for(action: :reclaim) %>", method: "POST" });
+    var $form = $("<form />", { action: <%== url_for(action: :reclaim).to_json %>, method: "POST" });
     var $token = $("<input/>", { type: "hidden", name: "authenticity_token", value: token });
     $form.append($token);
     $el.append($form);

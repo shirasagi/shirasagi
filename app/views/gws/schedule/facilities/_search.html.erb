@@ -20,7 +20,7 @@
       queryParams.calendar.date = curDate;
       queryString = '?' + $.param(queryParams);
     }
-    var path = '<%= url_for({ action: :print }) %>' + queryString;
+    var path = <%== url_for({ action: :print }).to_json %> + queryString;
     location.href = path;
   });
 

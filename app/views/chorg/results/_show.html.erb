@@ -37,9 +37,9 @@
     $('button[name=interrupt]').on('click', function() {
       $.ajax({
         type: 'POST',
-        url: '<%= url_for(action: :interrupt) %>',
+        url: <%== url_for(action: :interrupt).to_json %>,
         success: function() {
-          alert('<%= t('ss.tasks.interrupted') %>');
+          alert(<%== t('ss.tasks.interrupted').to_json %>);
         },
         error: function(xhr, status, error) {
           alert(["== Error =="].concat(xhr.responseJSON).join("<br>"));
@@ -48,13 +48,13 @@
     });
 
     $('button[name=reset]').on('click', function() {
-      if (! confirm('<%= t('ss.tasks.confirm_reset') %>')) {
+      if (! confirm(<%== t('ss.tasks.confirm_reset').to_json %>)) {
         return;
       }
 
       $.ajax({
         type: 'POST',
-        url: '<%= url_for(action: :reset) %>',
+        url: <%== url_for(action: :reset).to_json %>,
         success: function() {
           location.reload();
         },

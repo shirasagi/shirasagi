@@ -22,7 +22,7 @@
 
   $(".move-menu").on("click", ".dropdown-menu a", function() {
     var folderId = $(this).attr("data-folder-id");
-    var form = Gws_Share_File.buildForm("<%= url_for(action: :move_all) %>", "<%= t('gws/share.links.confirm.move') %>");
+    var form = Gws_Share_File.buildForm(<%== url_for(action: :move_all).to_json %>, <%== t('gws/share.links.confirm.move').to_json %>);
     if (!form) { return false; }
     form.append($("<input/>", { name: "folder_id", value: folderId, type: "hidden" }));
     form.appendTo(document.body)[0].requestSubmit();

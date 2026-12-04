@@ -1,5 +1,5 @@
 <%= jquery do %>
-  Gws_Reminder.renderList({ url: "<%= gws_apis_reminders_path %>", restore_url: "<%= gws_apis_restore_reminder_path %>" });
+  Gws_Reminder.renderList({ url: <%== gws_apis_reminders_path.to_json %>, restore_url: <%== gws_apis_restore_reminder_path.to_json %> });
 <% end %>
 
 <div class="index">

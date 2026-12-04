@@ -2,9 +2,9 @@
   <%= jquery do %>
     var navi = new Gws_Category_Navi('.gws-category-navi');
     <% if @folder %>
-      navi.setBaseUrl('<%= gws_share_folder_files_path(folder: @folder.id, category: 'ID') %>');
+      navi.setBaseUrl(<%== gws_share_folder_files_path(folder: @folder.id, category: 'ID').to_json %>);
     <% else %>
-      navi.setBaseUrl('<%= gws_share_files_path(category: 'ID') %>');
+      navi.setBaseUrl(<%== gws_share_files_path(category: 'ID').to_json %>);
     <% end %>
     navi.render(<%== @categories.to_json(only: %i(_id name), methods: :trailing_name) %>);
   <% end %>

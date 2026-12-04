@@ -1,7 +1,7 @@
 <% return if @node.nil? %>
 
 <%= jquery do %>
-Cms_Site_Search_History.render(".site-search-history-part", "<%= @node.full_url %>");
+Cms_Site_Search_History.render(".site-search-history-part", <%== @node.full_url.to_json %>);
 <% end %>
 
 <%== @cur_part.upper_html if @cur_part.upper_html.present?  %>

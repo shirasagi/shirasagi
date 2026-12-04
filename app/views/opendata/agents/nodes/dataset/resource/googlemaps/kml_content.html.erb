@@ -8,7 +8,7 @@
 
 <script type="text/javascript" charset="utf-8">
 window.colorbox_onComplete = function() {
-  Googlemaps_Map.setKmlLayer('<%= @item.file.full_url %>');
+  Googlemaps_Map.setKmlLayer(<%== @item.file.full_url.to_json %>);
   return false;
 };
 </script>

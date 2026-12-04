@@ -8,10 +8,10 @@
     var $wrap = $this.closest('.approvals');
     var memberId = $wrap.data('member-id');
 
-    var href = '<%= edit_gws_schedule_approval_path(plan_id: @item, user_id: ':member_id') %>'.replace(':member_id', memberId);
+    var href = <%== edit_gws_schedule_approval_path(plan_id: @item, user_id: ':member_id').to_json %>.replace(':member_id', memberId);
     var query = $.param({
       item: { approval_state: val, facility_id: $wrap.data('facility-id') },
-      redirect_to: '<%= request.fullpath %>'
+      redirect_to: <%== request.fullpath.to_json %>
     });
 
     var $a = $('<a/>');

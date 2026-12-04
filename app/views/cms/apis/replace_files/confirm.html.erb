@@ -1,5 +1,5 @@
 <%= jquery do %>
-  SS_ReplaceFile.instance().renderConfirm("<%= url_for action: :update %>", "<%= url_for(action: :edit) %>");
+  SS_ReplaceFile.instance().renderConfirm(<%== (url_for action: :update).to_json %>, <%== url_for(action: :edit).to_json %>);
 <% end %>
 
 <div class="cms-modal-tabs">

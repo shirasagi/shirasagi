@@ -14,16 +14,16 @@
 <%= jquery do %>
 
   <% if @cur_node.show_point? %>
-    Opendata_Point.render("<%= path_prefix %><%= @cur_page.point_url %>");
+    Opendata_Point.render(<%== "#{path_prefix}#{@cur_page.point_url}".to_json %>);
 
   <% end %>
 
   <% if @tab_display == "tab_html" %>
     //show executed
     $.ajax({
-      url: "<%= path_prefix %><%= @cur_page.executed_show_url %>",
+      url: <%== "#{path_prefix}#{@cur_page.executed_show_url}".to_json %>,
       data: {
-        tab_display: "<%= @tab_display %>"
+        tab_display: <%== @tab_display.to_s.to_json %>
       },
       type: "GET",
       success: function(data) {
@@ -38,7 +38,7 @@
   <% if idea_enabled? %>
    //show ideas
     $.ajax({
-      url: "<%= path_prefix %><%= @cur_page.app_ideas_url %>",
+      url: <%== "#{path_prefix}#{@cur_page.app_ideas_url}".to_json %>,
       success: function(data) {
         var $appIdeas = $(".app-ideas");
         $appIdeas.html(data);
@@ -159,7 +159,7 @@ categories = [
 <%= render template: "contact/agents/addons/page/view/index" %>
 
 <script type="text/javascript"><!--
-var tab_display = "<%= @tab_display %>";
+var tab_display = <%== @tab_display.to_s.to_json %>;
 function PlayApp() {
   if (tab_display == "tab_html") {
     $(".frmPlay").attr("src", "");

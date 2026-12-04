@@ -19,7 +19,7 @@
   var reload = function() {
     if ($("#task-form .state").html().match(/(ready|running)/)) {
       $.ajax({
-        url: "<%= url_for(action: :index, format: :json) %>",
+        url: <%== url_for(action: :index, format: :json).to_json %>,
         success: function(data) {
           var started = data.started;
           if (! started) {
