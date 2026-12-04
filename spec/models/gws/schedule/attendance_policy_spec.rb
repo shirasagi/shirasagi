@@ -52,7 +52,8 @@ RSpec.describe Gws::Schedule::AttendancePolicy, type: :model, dbscope: :example 
           expect(plan1_copy.errors).to be_blank
 
           expected = test_case.delete(:expected)
-          expect(described_class.edit?(**test_case.merge(cur_site: site, cur_plan: plan1_copy))).to expected
+          kwargs = test_case.merge(cur_site: site, cur_plan: plan1_copy)
+          expect(described_class.edit?(**kwargs)).to expected
 
           expect(plan1_copy.errors).to be_blank
         end
@@ -98,7 +99,9 @@ RSpec.describe Gws::Schedule::AttendancePolicy, type: :model, dbscope: :example 
     let(:attendance_check_state) { "enabled" }
 
     it do
-      expect { described_class.foo(cur_site: site, cur_user: user4, cur_plan: plan1, target_user: user4) }.to raise_error NoMethodError
+      expect do
+        described_class.foo(cur_site: site, cur_user: user4, cur_plan: plan1, target_user: user4)
+      end.to raise_error NoMethodError
     end
   end
 
@@ -106,7 +109,9 @@ RSpec.describe Gws::Schedule::AttendancePolicy, type: :model, dbscope: :example 
     let(:attendance_check_state) { "enabled" }
 
     it do
-      expect { described_class.foo?(cur_site: site, cur_user: user4, cur_plan: plan1, target_user: user4) }.to raise_error NoMethodError
+      expect do
+        described_class.foo?(cur_site: site, cur_user: user4, cur_plan: plan1, target_user: user4)
+      end.to raise_error NoMethodError
     end
   end
 end
