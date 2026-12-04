@@ -50,7 +50,7 @@ class Gws::Schedule::AttendancesController < ApplicationController
       set_items
 
       item = @items.where(user_id: target_user.id).first
-      item ||= cur_plan.attendances.build()
+      item ||= cur_plan.attendances.build
       item.attributes = fix_params
       item
     end
