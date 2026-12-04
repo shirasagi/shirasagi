@@ -9,42 +9,60 @@ class Gws::Schedule::AttendancesController < ApplicationController
 
   private
 
-  def set_cur_schedule
-    @cur_schedule ||= Gws::Schedule::Plan.find(params[:plan_id])
+  def cur_plan
+    @cur_plan ||= begin
+      criteria = Gws::Schedule::Plan.all
+      criteria = criteria.site(@cur_site)
+      criteria = criteria.without_deleted
+
+      plan = criteria.find(params[:plan_id])
+      raise "404" unless plan.attendance_check_enabled?
+
+      plan
+    end
   end
 
-  def set_target_user
-    set_cur_schedule
+  def target_user
+    return @target_user if instance_variable_defined?(:@target_user)
 
-    @target_user = @cur_schedule.members.where(id: params[:user_id]).first
-    @target_user ||= begin
-      member_ids = @cur_schedule.member_custom_groups.pluck(:member_ids).flatten
-      Gws::User.in(id: member_ids).where(id: params[:user_id]).first
-    end
+    criteria = cur_plan.overall_members
+    criteria = criteria.site(@cur_site)
+    criteria = criteria.active
+    criteria = criteria.where(id: params[:user_id])
+    target_user = criteria.first
+    raise '404' unless target_user
 
-    raise '404' unless @target_user
-
-    @target_user.cur_site = @cur_site
+    target_user.cur_site = @cur_site
+    @target_user = target_user
   end
 
   def fix_params
-    set_cur_schedule
-    set_target_user
+    cur_plan
+    target_user
 
-    ret = { cur_user: @target_user }
+    ret = { cur_user: target_user }
     ret[:attendance_state] = params.dig(:item, :attendance_state) if params[:item].present?
     ret
   end
 
-  def set_item
-    set_cur_schedule
-    set_target_user
+  def set_items
+    @items ||= cur_plan.attendances
+  end
 
-    @item = @cur_schedule.attendances.where(user_id: @target_user.id).first_or_create
-    @item.attributes = fix_params
-  rescue Mongoid::Errors::DocumentNotFound => e
-    return render_destroy(true) if params[:action] == 'destroy'
-    raise e
+  def set_item
+    @item ||= begin
+      set_items
+
+      item = @items.where(user_id: target_user.id).first
+      item ||= cur_plan.attendances.build
+      item.attributes = fix_params
+      item
+    end
+  end
+
+  def policy
+    @policy ||= Gws::Schedule::AttendancePolicy.new(
+      cur_site: @cur_site, cur_user: @cur_user, cur_plan: cur_plan, target_user: target_user)
   end
 
   def post_comment
@@ -54,7 +72,7 @@ class Gws::Schedule::AttendancesController < ApplicationController
     return if safe_params[:text].blank?
 
     safe_params.reverse_merge!(
-      cur_site: @cur_site, cur_user: @target_user, cur_schedule: @cur_schedule, text_type: 'plain'
+      cur_site: @cur_site, cur_user: @cur_user, cur_schedule: cur_plan, text_type: 'plain'
     )
     Gws::Schedule::Comment.create(safe_params)
   end
@@ -62,20 +80,21 @@ class Gws::Schedule::AttendancesController < ApplicationController
   public
 
   def edit
-    raise "403" unless @cur_schedule.member_include?(@cur_user) ||
-                       @cur_schedule.allowed_for_managers?(:edit, @cur_user, site: @cur_site)
+    raise "403" unless policy.edit?
     @item.valid?
     render(layout: 'ss/ajax')
   end
 
   def update
-    raise "403" unless @cur_schedule.member_include?(@cur_user) ||
-                       @cur_schedule.allowed_for_managers?(:edit, @cur_user, site: @cur_site)
+    raise "403" unless policy.update?
     @item.attributes = get_params
     @item.in_updated = params[:_updated] if @item.respond_to?(:in_updated)
 
+    location = SS.path_and_query(params[:redirect_to]) rescue nil
+    location = gws_schedule_plan_path(site: @cur_site, id: cur_plan) if location.blank?
     render_opts = {
-      location: CGI.unescapeHTML(params[:redirect_to])
+      location: location,
+      render: { template: "edit", layout: "ss/ajax" }
     }
 
     result = @item.save
