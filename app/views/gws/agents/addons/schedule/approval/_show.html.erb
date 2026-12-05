@@ -48,7 +48,7 @@
       open: true,
       onClosed: function() {
         var initValue = $wrap.data('init-value');
-        $wrap.find('.approval').val([initValue]);
+        $wrap.find('.facility_approval').val([initValue]);
       }});
   });
 <% end %>
@@ -68,7 +68,7 @@
         <td><%= gws_public_user_long_name(member.long_name) %></td>
         <td>
           <% approval = @item.approval_member(member) %>
-          <% if Gws::Schedule::ApprovalPolicy.edit?(cur_site: @cur_site, cur_user: @cur_user, cur_plan: @item) %>
+          <% if member == @cur_user && Gws::Schedule::ApprovalPolicy.edit?(cur_site: @cur_site, cur_user: @cur_user, cur_plan: @item) %>
             <%= content_tag 'span', class: 'approvals',
                             data: { schedule_id: @item.id.to_s, member_id: member.id, init_value: approval.approval_state || '' } do %>
               <% %w(unknown approve deny).each do |value| %>
