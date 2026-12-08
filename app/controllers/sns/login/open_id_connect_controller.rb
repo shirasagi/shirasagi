@@ -57,6 +57,13 @@ class Sns::Login::OpenIdConnectController < ApplicationController
     end
   end
 
+  # state に対応する SSO トークンを取得すると同時に削除する。
+  # 取得と削除を不可分に行い、同じ state を使い回した（リプレイした）コールバックを受け付けないようにする。
+  def consume_sso_token(state)
+    return if state.blank?
+    SS::SSOToken.where(token: state.to_s).find_one_and_delete
+  end
+
   def authorization_code_flow_callback
     core_resp = params.permit(:state, :code, :error, :error_description)
     if core_resp[:error]
@@ -64,7 +71,7 @@ class Sns::Login::OpenIdConnectController < ApplicationController
       raise "403"
     end
 
-    sso_token = SS::SSOToken.where(token: core_resp[:state]).first
+    sso_token = consume_sso_token(core_resp[:state])
     auth_resp = core_resp.merge(
       cur_item: @item,
       redirect_uri: @item.redirect_uri(request.protocol, request.host_with_port),
@@ -95,7 +102,7 @@ class Sns::Login::OpenIdConnectController < ApplicationController
       return
     end
 
-    sso_token = SS::SSOToken.where(token: core_resp[:state]).first
+    sso_token = consume_sso_token(core_resp[:state])
     auth_resp = core_resp.merge(
       cur_item: @item,
       sso_token: sso_token,
