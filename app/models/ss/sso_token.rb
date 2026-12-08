@@ -4,6 +4,8 @@ class SS::SSOToken
   field :token, type: String
   field :ref, type: String
   field :login_path, type: String
+  # SAML の AuthnRequest の ID。consume で InResponseTo と照合する
+  field :saml_request_id, type: String
 
   validates :token, presence: true, uniqueness: true
 

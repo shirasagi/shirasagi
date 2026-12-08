@@ -1,0 +1,84 @@
+require 'spec_helper'
+
+# SAML の consume が、SP（シラサギ）の発行した AuthnRequest に対応する応答だけを、1 回だけ受け付けることを確認する。
+describe "sns/login/saml#consume", type: :request, dbscope: :example, keycloak: true do
+  let(:filename) { unique_id }
+  let(:user) { create :ss_user, uid: unique_id }
+  # request spec でシラサギへアクセスする URL のオリジン（rack-test の既定）
+  let(:host) { "http://www.example.com" }
+  let(:realm) { create_keycloak_realm(usernames: [user.email], issuers: keycloak_sp_issuers(filename, host: host)) }
+
+  before do
+    create_keycloak_saml_auth(realm: realm, filename: filename, force_authn_state: "enabled")
+  end
+
+  # SAML の init を呼び、IdP へのリダイレクト先を返す
+  def saml_init
+    get sns_login_saml_path(id: filename)
+    expect(response.status).to eq 302
+    response.location
+  end
+
+  def relay_state_of(sso_url)
+    Rack::Utils.parse_query(URI(sso_url).query)["RelayState"]
+  end
+
+  def logged_in?
+    get sns_mypage_path
+    response.status == 200
+  end
+
+  context "when a valid response is posted" do
+    it do
+      saml = keycloak_saml_post_form(saml_init, user.email)
+
+      post URI(saml[:action]).path, params: saml[:params]
+      expect(response.status).to eq 302
+      expect(logged_in?).to be_truthy
+    end
+  end
+
+  context "when the same response is posted twice (replay)" do
+    it do
+      saml = keycloak_saml_post_form(saml_init, user.email)
+      post URI(saml[:action]).path, params: saml[:params]
+      expect(response.status).to eq 302
+
+      # 攻撃者がアサーションと RelayState を盗んで、別のブラウザ（セッション）から送ったとする
+      reset!
+      post URI(saml[:action]).path, params: saml[:params]
+      expect(response.status).to eq 404
+      expect(logged_in?).to be_falsey
+    end
+  end
+
+  context "when a response is posted with a RelayState of another AuthnRequest" do
+    it do
+      saml = keycloak_saml_post_form(saml_init, user.email)
+
+      # 攻撃者が、盗んだアサーションを、自分で init して得た新しい RelayState と組み合わせて送ったとする
+      reset!
+      another_relay_state = relay_state_of(saml_init)
+      expect(another_relay_state).not_to eq saml[:params]["RelayState"]
+
+      post URI(saml[:action]).path, params: saml[:params].merge("RelayState" => another_relay_state)
+      expect(response.status).to eq 200
+      expect(logged_in?).to be_falsey
+
+      # 使われた RelayState は、検証に失敗しても再利用できない
+      post URI(saml[:action]).path, params: saml[:params].merge("RelayState" => another_relay_state)
+      expect(response.status).to eq 404
+    end
+  end
+
+  context "when RelayState is not issued by SHIRASAGI" do
+    it do
+      saml = keycloak_saml_post_form(saml_init, user.email)
+
+      reset!
+      post URI(saml[:action]).path, params: saml[:params].merge("RelayState" => unique_id)
+      expect(response.status).to eq 404
+      expect(logged_in?).to be_falsey
+    end
+  end
+end

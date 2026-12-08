@@ -1,24 +1,22 @@
 require 'spec_helper'
 
-describe "sns/login/saml", type: :feature, dbscope: :example, js: true do
+describe "sns/login/saml", type: :feature, dbscope: :example, js: true, keycloak: true do
   let(:name) { unique_id }
   let(:filename) { unique_id }
-  let(:metadata_file) { "#{Rails.root}/spec/fixtures/sys/auth/metadata-1.xml" }
+  # シラサギへアクセスする URL のオリジン。SP の entity ID（Keycloak のクライアント ID）に含まれる
+  let(:host) { "http://127.0.0.1:#{Capybara.current_session.server.port}" }
+  let(:keycloak_usernames) { [] }
+  let(:keycloak_issuers) { keycloak_sp_issuers(filename, host: host) }
+  let(:sign_assertions) { true }
+  let(:realm) do
+    create_keycloak_realm(usernames: keycloak_usernames, issuers: keycloak_issuers, sign_assertions: sign_assertions)
+  end
 
   before do
-    Fs::UploadedFile.create_from_file(metadata_file, basename: "spec") do |file|
-      saml = Sys::Auth::Saml.new
-      saml.name = name
-      saml.filename = filename
-      saml.in_metadata = file
-      saml.force_authn_state = "enabled"
-      saml.save!
-    end
+    create_keycloak_saml_auth(realm: realm, name: name, filename: filename, force_authn_state: "enabled")
 
-    # SAML Mock Server(https) からシラサギ (http) へ post する際、Chrome v110 からセキュリティエラーが発生するようになった。
-    # セキュリティエラーを防ぐため、明示的にシラサギ URL を http://0.0.0.0 ではなく http://127.0.0.1 へ変更する
     @save_app_host = Capybara.app_host
-    Capybara.app_host = "http://127.0.0.1:#{Capybara.current_session.server.port}"
+    Capybara.app_host = host
   end
 
   after do
@@ -31,17 +29,8 @@ describe "sns/login/saml", type: :feature, dbscope: :example, js: true do
         visit sns_mypage_path
         click_on name
 
-        #
-        # blow form is outside of SHIRASAGI. it's sampling (https://capriza.github.io/samling/samling.html)
-        #
-        within "form#samlProps" do
-          fill_in "nameIdentifier", with: user.email
-          click_on "Next"
-        end
-
-        within "form#samlResponseForm" do
-          click_on "Post Response!"
-        end
+        # below form is outside of SHIRASAGI. it's Keycloak
+        keycloak_login(user.email)
 
         #
         # Now back to SHIRASAGI
@@ -82,17 +71,8 @@ describe "sns/login/saml", type: :feature, dbscope: :example, js: true do
         visit sns_mypage_path
         click_on name
 
-        #
-        # blow form is outside of SHIRASAGI. it's sampling (https://capriza.github.io/samling/samling.html)
-        #
-        within "form#samlProps" do
-          fill_in "nameIdentifier", with: user.uid
-          click_on "Next"
-        end
-
-        within "form#samlResponseForm" do
-          click_on "Post Response!"
-        end
+        # below form is outside of SHIRASAGI. it's Keycloak
+        keycloak_login(user.uid)
 
         #
         # Now back to SHIRASAGI
@@ -139,17 +119,8 @@ describe "sns/login/saml", type: :feature, dbscope: :example, js: true do
         visit sns_mypage_path
         click_on name
 
-        #
-        # blow form is outside of SHIRASAGI. it's sampling (https://capriza.github.io/samling/samling.html)
-        #
-        within "form#samlProps" do
-          fill_in "nameIdentifier", with: user.email
-          click_on "Next"
-        end
-
-        within "form#samlResponseForm" do
-          click_on "Post Response!"
-        end
+        # below form is outside of SHIRASAGI. it's Keycloak
+        keycloak_login(user.email)
 
         #
         # Now back to SHIRASAGI
@@ -188,69 +159,56 @@ describe "sns/login/saml", type: :feature, dbscope: :example, js: true do
 
   context "with sns user" do
     let(:user) { create :ss_user, uid: unique_id }
+    let(:keycloak_usernames) { [user.email, user.uid] }
 
     it_behaves_like "saml login is"
   end
 
   context "with ldap user" do
     let(:user) { create :ss_ldap_user2 }
+    let(:keycloak_usernames) { [user.email, user.uid] }
 
     it_behaves_like "saml login is"
   end
 
   context "with sso user" do
     let(:user) { create :ss_sso_user }
+    let(:keycloak_usernames) { [user.email, user.uid] }
 
     it_behaves_like "saml login is"
   end
 
-  context "when 'urn:oasis:names:tc:SAML:2.0:status:AuthnFailed' is responded" do
-    let(:status_code) { "urn:oasis:names:tc:SAML:2.0:status:AuthnFailed" }
-    let(:status_message) { "Authentication Failed" }
+  context "when assertion is not signed (only the response is signed)" do
+    let(:keycloak_usernames) { [sys_user.email] }
+    let(:sign_assertions) { false }
 
     it do
       visit sns_mypage_path
       click_on name
 
-      #
-      # blow form is outside of SHIRASAGI. it's sampling (https://capriza.github.io/samling/samling.html)
-      #
-      within "form#samlProps" do
-        fill_in "nameIdentifier", with: sys_user.email
-        fill_in "samlStatusCode", with: status_code
-        fill_in "samlStatusMessage", with: status_message
-        click_on "Next"
-      end
-
-      within "form#samlResponseForm" do
-        click_on "Post Response!"
-      end
+      # below form is outside of SHIRASAGI. it's Keycloak
+      keycloak_login(sys_user.email)
 
       #
       # Now back to SHIRASAGI
       #
 
-      # confirm a error message is shown
-      expect(page).to have_css(".error-message", text: status_message)
+      # confirm a error message is shown and the user is not logged in
+      expect(page).to have_css(".error-message", text: I18n.t("sns.errors.invalid_login", locale: I18n.default_locale))
+      expect(page).to have_no_css(".main-navi", text: I18n.t("sns.account"))
     end
   end
 
   context "when unregistered user is responded (this means authentication was succeeded but authorization was failed)" do
+    let(:unregistered_username) { unique_id }
+    let(:keycloak_usernames) { [unregistered_username] }
+
     it do
       visit sns_mypage_path
       click_on name
 
-      #
-      # blow form is outside of SHIRASAGI. it's sampling (https://capriza.github.io/samling/samling.html)
-      #
-      within "form#samlProps" do
-        fill_in "nameIdentifier", with: unique_id
-        click_on "Next"
-      end
-
-      within "form#samlResponseForm" do
-        click_on "Post Response!"
-      end
+      # below form is outside of SHIRASAGI. it's Keycloak
+      keycloak_login(unregistered_username)
 
       #
       # Now back to SHIRASAGI
@@ -262,38 +220,38 @@ describe "sns/login/saml", type: :feature, dbscope: :example, js: true do
   end
 
   context "when ready state is expired" do
-    let(:now) { Time.zone.now.beginning_of_minute }
+    let(:keycloak_usernames) { [sys_user.email] }
 
     it do
       visit sns_mypage_path
       click_on name
 
-      #
-      # blow form is outside of SHIRASAGI. it's sampling (https://capriza.github.io/samling/samling.html)
-      #
-      within "form#samlProps" do
-        fill_in "nameIdentifier", with: sys_user.email
-        click_on "Next"
+      # Keycloak のログイン画面が表示された時点で init は完了し、トークンは作成済み
+      expect(page).to have_css("form#kc-form-login")
+      expect(SS::SSOToken.count).to eq 1
+      expired_at = Time.zone.at(SS::SSOToken.first.created.to_i + Sys::Auth::Base::READY_STATE_EXPIRES_IN + 1)
+
+      Timecop.freeze(expired_at) do
+        # below form is outside of SHIRASAGI. it's Keycloak
+        keycloak_login(sys_user.email)
+
+        #
+        # Now back to SHIRASAGI
+        #
+
+        # consume が凍結した時刻で処理されるよう、結果の確認まで Timecop のブロック内で待つ
+        # confirm 404 error is shown
+        expect(page).to have_css("#addon-basic", text: I18n.t("ss.rescues.default.head", locale: I18n.default_locale))
+        expect(page).to have_content("404")
       end
-
-      within "form#samlResponseForm" do
-        expect(SS::SSOToken.count).to eq 1
-        token = SS::SSOToken.first
-        token.set(created: token.created - Sys::Auth::Base::READY_STATE_EXPIRES_IN - 1)
-        click_on "Post Response!"
-      end
-
-      #
-      # Now back to SHIRASAGI
-      #
-
-      # confirm 404 error is shown
-      expect(page).to have_css("#addon-basic", text: I18n.t("ss.rescues.default.head", locale: I18n.default_locale))
-      expect(page).to have_content("404")
     end
   end
 
   context "when user directly log in to gws" do
+    let(:keycloak_usernames) { [sys_user.email] }
+    # ensure that sys_user is created before gws_site is created
+    let(:keycloak_issuers) { sys_user && keycloak_sp_issuers(filename, host: host) }
+
     it do
       # ensure that sys_user is created before gws_site is created
       sys_user
@@ -301,17 +259,8 @@ describe "sns/login/saml", type: :feature, dbscope: :example, js: true do
       expect(page).to have_css("#page-login")
       click_on name
 
-      #
-      # blow form is outside of SHIRASAGI. it's sampling (https://capriza.github.io/samling/samling.html)
-      #
-      within "form#samlProps" do
-        fill_in "nameIdentifier", with: sys_user.email
-        click_on "Next"
-      end
-
-      within "form#samlResponseForm" do
-        click_on "Post Response!"
-      end
+      # below form is outside of SHIRASAGI. it's Keycloak
+      keycloak_login(sys_user.email)
 
       #
       # Now back to SHIRASAGI

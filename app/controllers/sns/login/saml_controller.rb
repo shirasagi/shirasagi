@@ -25,6 +25,8 @@ class Sns::Login::SamlController < ApplicationController
       settings.idp_slo_target_url = @item.slo_url
       settings.idp_cert = SS::Crypto.decrypt(@item.x509_cert)
       settings.idp_cert_fingerprint = @item.fingerprint
+      # Response 全体の署名だけでなく、Assertion そのものに署名があることを必須にする
+      settings.security[:want_assertions_signed] = true
       settings.force_authn = true if @item.force_authn?
       settings.authn_context = @model::AUTHN_CONTEXT_MAP.fetch(@item.authn_context.to_s, @model::DEFAULT_AUTHN_CONTEXT)
     end
@@ -64,7 +66,8 @@ class Sns::Login::SamlController < ApplicationController
     end
     login_path = login_path.to_s if login_path.present?
 
-    sso_token = SS::SSOToken.create_token!(ref: ref, login_path: login_path)
+    # AuthnRequest の ID を RelayState と紐づけて保存し、consume で InResponseTo と照合する
+    sso_token = SS::SSOToken.create_token!(ref: ref, login_path: login_path, saml_request_id: request.request_id)
     redirect_to(request.create(settings, RelayState: sso_token.token, ForceAuthn: "true"))
   end
 
@@ -72,16 +75,20 @@ class Sns::Login::SamlController < ApplicationController
     state = params[:RelayState]
     raise "404" if state.blank?
 
-    sso_token = SS::SSOToken.where(token: state).first
+    # 取得と削除を不可分に行い、同じ RelayState を並行して使い回せないようにする
+    sso_token = SS::SSOToken.where(token: state).find_one_and_delete
     raise "404" if sso_token.blank?
-
-    sso_token.destroy
     raise "404" unless sso_token.available?
+    # AuthnRequest の ID が記録されていないトークン（SP が発行した要求に対応しない応答）は受け付けない
+    raise "404" if sso_token.saml_request_id.blank?
 
-    response = OneLogin::RubySaml::Response.new(params[:SAMLResponse])
+    # InResponseTo が、このトークンを発行した AuthnRequest の ID と一致する応答だけを受け付ける。
+    # トークンは 1 回しか使えないため、同じアサーションの再送（リプレイ）や、
+    # IdP 起点（未要求）のアサーションの持ち込みもここで拒否される。
+    response = OneLogin::RubySaml::Response.new(params[:SAMLResponse], matches_request_id: sso_token.saml_request_id)
     response.settings = settings
 
-    if !response.is_valid?
+    if !response.is_valid? || response.in_response_to != sso_token.saml_request_id
       Rails.logger.warn("Failed to validate SAMLResponse:\n  #{response.errors.join("\n  ")}") rescue nil
       render_login nil, nil, alert: response.status_message.presence
       return
