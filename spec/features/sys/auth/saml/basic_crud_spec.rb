@@ -43,6 +43,7 @@ describe "sys/auth/saml", type: :feature, dbscope: :example do
       expect(SS::Crypto.decrypt(item.x509_cert)).not_to be_nil
       expect(item.force_authn_state).to eq force_authn_state
       expect(item.authn_context).to eq authn_context
+      expect(item.want_assertions_signed_state).to eq "enabled"
     end
 
     #
@@ -54,6 +55,7 @@ describe "sys/auth/saml", type: :feature, dbscope: :example do
 
     within "form#item-form" do
       fill_in "item[entity_id]", with: entity_id2
+      select I18n.t("sys.options.want_assertions_signed_state.disabled"), from: "item[want_assertions_signed_state]"
 
       click_on I18n.t("ss.buttons.save")
     end
@@ -68,6 +70,7 @@ describe "sys/auth/saml", type: :feature, dbscope: :example do
       expect(SS::Crypto.decrypt(item.x509_cert)).not_to be_nil
       expect(item.force_authn_state).to eq force_authn_state
       expect(item.authn_context).to eq authn_context
+      expect(item.want_assertions_signed_state).to eq "disabled"
     end
 
     #

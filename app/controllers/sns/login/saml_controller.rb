@@ -26,7 +26,7 @@ class Sns::Login::SamlController < ApplicationController
       settings.idp_cert = SS::Crypto.decrypt(@item.x509_cert)
       settings.idp_cert_fingerprint = @item.fingerprint
       # Response 全体の署名だけでなく、Assertion そのものに署名があることを必須にする
-      settings.security[:want_assertions_signed] = true
+      settings.security[:want_assertions_signed] = true if @item.want_assertions_signed?
       settings.force_authn = true if @item.force_authn?
       settings.authn_context = @model::AUTHN_CONTEXT_MAP.fetch(@item.authn_context.to_s, @model::DEFAULT_AUTHN_CONTEXT)
     end

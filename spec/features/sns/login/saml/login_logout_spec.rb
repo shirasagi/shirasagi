@@ -8,12 +8,15 @@ describe "sns/login/saml", type: :feature, dbscope: :example, js: true, keycloak
   let(:keycloak_usernames) { [] }
   let(:keycloak_issuers) { keycloak_sp_issuers(filename, host: host) }
   let(:sign_assertions) { true }
+  let(:want_assertions_signed_state) { "enabled" }
   let(:realm) do
     create_keycloak_realm(usernames: keycloak_usernames, issuers: keycloak_issuers, sign_assertions: sign_assertions)
   end
 
   before do
-    create_keycloak_saml_auth(realm: realm, name: name, filename: filename, force_authn_state: "enabled")
+    create_keycloak_saml_auth(
+      realm: realm, name: name, filename: filename, force_authn_state: "enabled",
+      want_assertions_signed_state: want_assertions_signed_state)
 
     @save_app_host = Capybara.app_host
     Capybara.app_host = host
@@ -182,20 +185,45 @@ describe "sns/login/saml", type: :feature, dbscope: :example, js: true, keycloak
     let(:keycloak_usernames) { [sys_user.email] }
     let(:sign_assertions) { false }
 
-    it do
-      visit sns_mypage_path
-      click_on name
+    context "when assertion signature is required" do
+      let(:want_assertions_signed_state) { "enabled" }
 
-      # below form is outside of SHIRASAGI. it's Keycloak
-      keycloak_login(sys_user.email)
+      it do
+        visit sns_mypage_path
+        click_on name
 
-      #
-      # Now back to SHIRASAGI
-      #
+        # below form is outside of SHIRASAGI. it's Keycloak
+        keycloak_login(sys_user.email)
 
-      # confirm a error message is shown and the user is not logged in
-      expect(page).to have_css(".error-message", text: I18n.t("sns.errors.invalid_login", locale: I18n.default_locale))
-      expect(page).to have_no_css(".main-navi", text: I18n.t("sns.account"))
+        #
+        # Now back to SHIRASAGI
+        #
+
+        # confirm a error message is shown and the user is not logged in
+        expect(page).to have_css(".error-message", text: I18n.t("sns.errors.invalid_login", locale: I18n.default_locale))
+        expect(page).to have_no_css(".main-navi", text: I18n.t("sns.account"))
+      end
+    end
+
+    # 本設定の導入前から使っている IdP（Response 全体にだけ署名する）でも、従来どおりログインできる
+    context "when assertion signature is not required" do
+      let(:want_assertions_signed_state) { "disabled" }
+
+      it do
+        visit sns_mypage_path
+        click_on name
+
+        # below form is outside of SHIRASAGI. it's Keycloak
+        keycloak_login(sys_user.email)
+
+        #
+        # Now back to SHIRASAGI
+        #
+        I18n.with_locale(sys_user.lang.try { |lang| lang.to_sym } || I18n.default_locale) do
+          # confirm a user has been logged-in
+          expect(page).to have_css(".main-navi", text: I18n.t("sns.account"))
+        end
+      end
     end
   end
 

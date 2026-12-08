@@ -61,6 +61,9 @@ ja:
       force_authn_state:
         enabled: 要求する
         disabled: 要求しない
+      want_assertions_signed_state:
+        enabled: 必須にする
+        disabled: 必須にしない
       authn_context:
         password_protected_transport: "ユーザー名とパスワード"
         windows: "統合Windows認証"
@@ -161,6 +164,7 @@ ja:
         identifier: Identifier
         metadata: メタデータ
         force_authn_state: 再認証
+        want_assertions_signed_state: アサーションの署名
         authn_context: 認証方法
       sys/addon/open_id_connect_setting:
         client_id: Client ID
@@ -317,6 +321,11 @@ ja:
         - 再認証を要求するかどうかを選択します。
         - 「要求する」を選択した場合、IdP はユーザーを常に認証します。
         - 「要求しない」を選択した場合、IdP はセッションが存在する場合はセッションからの ID 情報を応答し、セッションが存在しない場合はユーザーを認証します。
+      want_assertions_signed_state:
+        - IdP の応答に含まれるアサーション（Assertion）そのものに署名があることを必須にするかどうかを選択します。
+        - 「必須にする」を選択した場合、応答全体（Response）にだけ署名があり、アサーションに署名がない応答は受け付けません。IdP 側でアサーションに署名する設定が必要です。
+        - 「必須にしない」を選択した場合、応答全体またはアサーションのどちらかに署名があれば受け付けます。
+        - セキュリティを高めるため「必須にする」を推奨します。
       authn_context:
         - IdP側の認証方法を選択します。
         - "ユーザー名とパスワード: ユーザー名とパスワードとで認証します。既定の認証法です。"

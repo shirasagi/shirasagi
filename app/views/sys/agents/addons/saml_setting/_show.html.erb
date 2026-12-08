@@ -25,6 +25,9 @@
   <dt><%= @model.t :force_authn_state %></dt>
   <dd><%= @item.label :force_authn_state %></dd>
 
+  <dt><%= @model.t :want_assertions_signed_state %></dt>
+  <dd><%= @item.label(:want_assertions_signed_state) || t("sys.options.want_assertions_signed_state.enabled") %></dd>
+
   <dt><%= @model.t :authn_context %></dt>
   <dd><%= @item.label :authn_context %></dd>
 </dl>
