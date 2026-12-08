@@ -9,7 +9,7 @@ require 'net/http'
 # スイート終了時に削除する。各 example では、`create_keycloak_realm` で専用の realm を作る。
 #
 # 環境変数:
-#   KEYCLOAK_TEST=enable  ... CI 以外でテストを有効にする
+#   KEYCLOAK_TEST=enable  ... CI 以外でテストを有効にする（CI では常に有効で、docker が使えない場合はテストを失敗させる）
 #   KEYCLOAK_IMAGE        ... 使用するイメージ（既定: quay.io/keycloak/keycloak:26.4）
 module SS::KeycloakSupport
   DEFAULT_IMAGE = "quay.io/keycloak/keycloak:26.4"
@@ -48,8 +48,17 @@ module SS::KeycloakSupport
       SS::KeycloakSupport.stop_keycloak_service
     end
     RSpec.configuration.include(SS::KeycloakSupport::Helpers, keycloak: true)
-  rescue
-    RSpec.configuration.filter_run_excluding(keycloak: true)
+  rescue => e
+    message = "[Keycloak Spec] docker seems not to be installed or be running: #{e.class}: #{e.message}"
+    if ci?
+      # CI では Keycloak のテスト（SAML のセキュリティに関する回帰テストを含む）を黙ってスキップせず、失敗させる。
+      # スイート全体は止めず、keycloak: true の example だけを原因付きで失敗させる。
+      warn message
+      RSpec.configuration.before(:example, keycloak: true) { raise message }
+    else
+      warn "#{message}; examples tagged with 'keycloak: true' are skipped"
+      RSpec.configuration.filter_run_excluding(keycloak: true)
+    end
   end
 
   def base_url
