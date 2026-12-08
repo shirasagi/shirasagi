@@ -71,6 +71,40 @@ describe "sns/login/saml#consume", type: :request, dbscope: :example, keycloak: 
     end
   end
 
+  # IdP が認証の失敗を応答した場合、IdP の示すメッセージ（StatusMessage）をログイン画面に表示する。
+  # IdP がこの応答を返す状況（認証の失敗など）を Keycloak で再現するのは難しいため、応答を組み立てて送る。
+  context "when the IdP responds 'urn:oasis:names:tc:SAML:2.0:status:AuthnFailed'" do
+    let(:status_message) { "Authentication Failed #{unique_id}" }
+
+    def error_response(in_response_to)
+      <<~XML
+        <samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion"
+          ID="_#{SecureRandom.uuid}" Version="2.0" IssueInstant="#{Time.zone.now.utc.iso8601}"
+          InResponseTo="#{in_response_to}" Destination="#{host}/.mypage/login/saml/#{filename}/consume">
+          <saml:Issuer>#{SS::KeycloakSupport.base_url}/realms/#{realm}</saml:Issuer>
+          <samlp:Status>
+            <samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Responder">
+              <samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:AuthnFailed"/>
+            </samlp:StatusCode>
+            <samlp:StatusMessage>#{status_message}</samlp:StatusMessage>
+          </samlp:Status>
+        </samlp:Response>
+      XML
+    end
+
+    it do
+      state = relay_state_of(saml_init)
+      sso_token = SS::SSOToken.where(token: state).first
+
+      post "/.mypage/login/saml/#{filename}/consume",
+        params: { "SAMLResponse" => Base64.strict_encode64(error_response(sso_token.saml_request_id)), "RelayState" => state }
+      expect(response.status).to eq 200
+      expect(response.parsed_body.css(".error-message").text).to include(status_message)
+      expect(logged_in?).to be_falsey
+      expect(SS::SSOToken.where(token: state).count).to eq 0
+    end
+  end
+
   context "when RelayState is not issued by SHIRASAGI" do
     it do
       saml = keycloak_saml_post_form(saml_init, user.email)
