@@ -162,7 +162,7 @@ describe Gws::Schedule::AttendancesController, type: :request, dbscope: :example
 
       blank_params = params.deep_merge(item: { attendance_state: "" })
       put gws_schedule_attendance_path(site: site, plan_id: plan1, user_id: user2), params: blank_params
-      expect(response.status).to eq 200
+      expect(response.status).to eq 422
 
       plan1.reload
       expect(plan1.attendances).to have(1).items
