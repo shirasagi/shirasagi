@@ -1,6 +1,6 @@
 require 'spec_helper'
 
-describe "sns/login/saml", type: :feature, dbscope: :example, js: true do
+describe "sns/login/oid", type: :feature, dbscope: :example, js: true do
   let!(:auth) do
     Sys::Auth::OpenIdConnect.create(
       name: unique_id, filename: unique_id, text: sys_user.email,
@@ -29,6 +29,9 @@ describe "sns/login/saml", type: :feature, dbscope: :example, js: true do
         expect(page).to have_css("nav.user .user-name", text: sys_user.name)
         expect(page).to have_css(".main-navi", text: I18n.t("sns.account"))
       end
+
+      # SSO トークンは 1 回しか使えない（コールバックで削除される）
+      expect(SS::SSOToken.count).to eq 0
     end
   end
 
@@ -54,6 +57,9 @@ describe "sns/login/saml", type: :feature, dbscope: :example, js: true do
         # confirm sns_mypage is shown to user
         expect(page).to have_css(".main-navi", text: I18n.t("sns.account"))
       end
+
+      # SSO トークンは 1 回しか使えない（コールバックで削除される）
+      expect(SS::SSOToken.count).to eq 0
     end
   end
 
