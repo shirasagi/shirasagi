@@ -60,7 +60,7 @@
     $.ajax({
       url: pThis.url.replace(':form_id', facilityId),
       type: "get",
-      data: { object_name: '<%= f.object_name %>[facility_column_values]' },
+      data: { object_name: <%== "#{f.object_name}[facility_column_values]".to_json %> },
       success: function(data) {
         if (data) {
           pThis.activate(data);

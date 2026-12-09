@@ -1,6 +1,6 @@
 <%= jquery do %>
   var navi = new Gws_Workload_Navi('.year-navi');
-  navi.setBaseUrl('<%= url_for(action: :index, year: 'ID') %>');
+  navi.setBaseUrl(<%== url_for(action: :index, year: 'ID').to_json %>);
   navi.render(<%== @years.to_json %>);
 <% end %>
 

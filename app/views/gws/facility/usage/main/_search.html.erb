@@ -27,9 +27,9 @@
     }
 
     if (month) {
-      location.href = '<%= gws_facility_usage_main_path %>/monthly/' + year + ('0' + month).slice(-2) + query;
+      location.href = <%== gws_facility_usage_main_path.to_json %> + '/monthly/' + year + ('0' + month).slice(-2) + query;
     } else {
-      location.href = '<%= gws_facility_usage_main_path %>/yearly/' + year + query;
+      location.href = <%== gws_facility_usage_main_path.to_json %> + '/yearly/' + year + query;
     }
 
     e.preventDefault();

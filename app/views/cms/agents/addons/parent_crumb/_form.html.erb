@@ -33,7 +33,7 @@
     var deletion = true
 
     if (value) {
-      deletion = confirm("<%= I18n.t("ss.confirm.delete") %>");
+      deletion = confirm(<%== I18n.t("ss.confirm.delete").to_json %>);
     }
     if (deletion) {
       if ($(".parent-crumbs").length > 1){

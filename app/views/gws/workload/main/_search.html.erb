@@ -10,8 +10,8 @@ $('select[name="category"]').on("change", function(){
   if (!id) {
     id = "-";
   }
-  var url = "<%= url_for(category: "CATEGORYID") %>";
-  var query = "<%= request.query_string %>";
+  var url = <%== url_for(category: "CATEGORYID").to_json %>;
+  var query = <%== request.query_string.to_json %>;
   url = url.replace("CATEGORYID", id);
   if (query) {
     url += "?" + query;
@@ -24,8 +24,8 @@ $('select[name="client"]').on("change", function(){
   if (!id) {
     id = "-";
   }
-  var url = "<%= url_for(client: "CLIENTID") %>";
-  var query = "<%= request.query_string %>";
+  var url = <%== url_for(client: "CLIENTID").to_json %>;
+  var query = <%== request.query_string.to_json %>;
   url = url.replace("CLIENTID", id);
   if (query) {
     url += "?" + query;

@@ -1,6 +1,6 @@
 <%= jquery do %>
   var navi = new Gws_Workload_Navi('.user-navi');
-  navi.setBaseUrl('<%= url_for(action: :index, user: 'ID') %>');
+  navi.setBaseUrl(<%== url_for(action: :index, user: 'ID').to_json %>);
   navi.render(<%== user_options.to_json %>);
 <% end %>
 

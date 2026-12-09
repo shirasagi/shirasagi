@@ -25,7 +25,7 @@
 </dl>
 
 <%= jquery do %>
-  var $addon = $("<%= "##{addon[:id]}" %>");
+  var $addon = $(<%== "##{addon[:id]}".to_json %>);
   var $loopFormatSelect = $("select[name='item[loop_format]']");
   if ($loopFormatSelect.length) {
     var changeLoopFormat = function() {

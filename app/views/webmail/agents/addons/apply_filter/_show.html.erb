@@ -4,10 +4,10 @@
 <%= jquery do %>
 $('.btn.apply-filter').on("click", function(){
   if ($('.apply-mailbox').val() == '') {
-    alert("<%= t('webmail.errors.blank_apply_mailbox') %>");
+    alert(<%== t('webmail.errors.blank_apply_mailbox').to_json %>);
     return false;
   }
-  return confirm("<%= t('webmail.confirm.apply_filter') %>");
+  return confirm(<%== t('webmail.confirm.apply_filter').to_json %>);
 });
 <% end %>
 

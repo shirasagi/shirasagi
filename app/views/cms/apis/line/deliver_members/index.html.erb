@@ -1,7 +1,7 @@
 <%= jquery do %>
 SS_SearchUI.modal();
 $('#ajax-box .btn-csv').on('click', function() {
-  location.href = '<%= url_for(action: :download) %>';
+  location.href = <%== url_for(action: :download).to_json %>;
   return false;
 });
 <% end %>

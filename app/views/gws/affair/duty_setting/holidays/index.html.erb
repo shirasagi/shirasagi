@@ -6,7 +6,7 @@
 
 <%= jquery do %>
   var navi = new Gws_Category_Navi('.gws-category-navi');
-  navi.setBaseUrl('<%= url_for(year: 'ID') %>');
+  navi.setBaseUrl(<%== url_for(year: 'ID').to_json %>);
   navi.render(<%== (start_year..end_year).to_a.reverse.map { |y| { _id: y, name: "#{y}#{t("gws/affair.year_id")}", trailing_name: "#{y}#{t("gws/affair.year_id")}" } }.to_json %>);
 <% end %>
 

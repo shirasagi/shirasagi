@@ -1,6 +1,6 @@
 <%= jquery do %>
   var navi = new Gws_Workload_Navi('.group-navi');
-  navi.setBaseUrl('<%= url_for(action: :index, group: 'ID') %>');
+  navi.setBaseUrl(<%== url_for(action: :index, group: 'ID').to_json %>);
   navi.render(<%== group_options.to_json %>);
 <% end %>
 

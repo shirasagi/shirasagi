@@ -1,21 +1,21 @@
 <%= jquery do %>
 $('#s_group_id').on('change', function(){
   if($(this).val() == ""){
-    $(this).find('option[value=""]').first().text('<%= t('gws/presence.search.group_id') %>');
+    $(this).find('option[value=""]').first().text(<%== t('gws/presence.search.group_id').to_json %>);
   } else {
     $(this).find('option[value=""]').first().text('');
   }
 });
 $('#s_custom_group_id').on('change', function(){
   if($(this).val() == ""){
-    $(this).find('option[value=""]').first().text('<%= Gws::CustomGroup.model_name.human %>');
+    $(this).find('option[value=""]').first().text(<%== Gws::CustomGroup.model_name.human.to_json %>);
   } else {
     $(this).find('option[value=""]').first().text('');
   }
 });
 $('#s_title_id').on('change', function(){
   if($(this).val() == ""){
-    $(this).find('option[value=""]').first().text('<%= t('gws/presence.search.title_id') %>');
+    $(this).find('option[value=""]').first().text(<%== t('gws/presence.search.title_id').to_json %>);
   } else {
     $(this).find('option[value=""]').first().text('');
   }

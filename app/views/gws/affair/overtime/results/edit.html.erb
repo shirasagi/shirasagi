@@ -24,9 +24,9 @@ $(".item .break-time").each(function(){
     var hour = Math.floor(diff / 60);
     var minute = diff % 60;
     if (hour) {
-      label += hour + "<%= t("ss.hours") %>";
+      label += hour + <%== t("ss.hours").to_json %>;
     }
-    label += minute + "<%= t("ss.minutes") %>";
+    label += minute + <%== t("ss.minutes").to_json %>;
     $breaktime.find(".diff").text("(" + label + ")");
   };
   $breaktime.find("select").on("change", renderDiff);

@@ -32,7 +32,7 @@
   $(".gws-memo-message .set-seen-all").on("click", function() {
     var url = $(this).attr("href");
     var token = $('meta[name="csrf-token"]').attr('content');
-    if (confirm('<%= t("gws/notice.confirm.set_seen") %>')) {
+    if (confirm(<%== t("gws/notice.confirm.set_seen").to_json %>)) {
       $.ajax({
         url: url,
         type: 'POST',

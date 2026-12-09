@@ -39,7 +39,7 @@
       queryParams.calendar.viewAttendance = viewAttendance;
       queryString = '?' + $.param(queryParams);
     }
-    var path = '<%= @download_url %>' + queryString;
+    var path = <%== @download_url.to_json %> + queryString;
     location.href = path;
   });
 
@@ -79,7 +79,7 @@
       queryParams.calendar.viewAttendance = viewAttendance;
       queryString = '?' + $.param(queryParams);
     }
-    var path = '<%= url_for({ action: :print }) %>' + queryString;
+    var path = <%== url_for({ action: :print }).to_json %> + queryString;
     location.href = path;
   });
 

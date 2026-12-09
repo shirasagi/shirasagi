@@ -21,7 +21,7 @@
         $("#addon-cms-agents-addons-opendata_ref-dataset_group").show();
         $("#addon-cms-agents-addons-opendata_ref-license").hide();
         $(".od-resource-file-meta").show();
-        $("option[value='same']").text("<%= I18n.t("cms.options.opendata_resource.same") %>");
+        $("option[value='same']").text(<%== I18n.t("cms.options.opendata_resource.same").to_json %>);
         break;
       case 'closed' :
         $("#addon-cms-agents-addons-opendata_ref-category").show();
@@ -29,7 +29,7 @@
         $("#addon-cms-agents-addons-opendata_ref-dataset_group").show();
         $("#addon-cms-agents-addons-opendata_ref-license").hide();
         $(".od-resource-file-meta").show();
-        $("option[value='same']").text("<%= I18n.t("cms.options.opendata_resource.same") %>");
+        $("option[value='same']").text(<%== I18n.t("cms.options.opendata_resource.same").to_json %>);
         break;
       case 'existance' :
         $("#addon-cms-agents-addons-opendata_ref-category").hide();
@@ -37,7 +37,7 @@
         $("#addon-cms-agents-addons-opendata_ref-dataset_group").hide();
         $("#addon-cms-agents-addons-opendata_ref-license").hide();
         $(".od-resource-file-meta").show();
-        $("option[value='same']").text("<%= I18n.t("cms.options.opendata_resource.existance") %>");
+        $("option[value='same']").text(<%== I18n.t("cms.options.opendata_resource.existance").to_json %>);
         break;
       default :
         $("#addon-cms-agents-addons-opendata_ref-category").hide();
@@ -45,7 +45,7 @@
         $("#addon-cms-agents-addons-opendata_ref-dataset_group").hide();
         $("#addon-cms-agents-addons-opendata_ref-license").hide();
         $(".od-resource-file-meta").hide();
-        $("option[value='same']").text("<%= I18n.t("cms.options.opendata_resource.same") %>");
+        $("option[value='same']").text(<%== I18n.t("cms.options.opendata_resource.same").to_json %>);
     }
   });
   $("input[name='item[opendata_dataset_state]']:checked").trigger('change');

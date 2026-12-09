@@ -12,7 +12,7 @@
         ids: uids.get()
       },
       success: function (data) {
-        SS.notice('<%= t('ss.notice.saved') %>');
+        SS.notice(<%== t('ss.notice.saved').to_json %>);
         $.each(data, function(i, value) {
           $('.group[data-id=' + value['id'] + ']').text(value['name']);
         });

@@ -1,10 +1,10 @@
 <%= jquery do %>
 
 $('#ajax-form').ajaxForm({
-  url: "<%= url_for action: :create, format: :json %>",
+  url: <%== (url_for action: :create, format: :json).to_json %>,
   dataType: 'json',
   success: function(data) {
-    $("<div />").load("<%= url_for action: :index %>", function(data, status) {
+    $("<div />").load(<%== (url_for action: :index).to_json %>, function(data, status) {
       $.colorbox.prep($(this).contents());
     });
   },

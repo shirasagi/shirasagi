@@ -1,7 +1,7 @@
 <% licenses = Opendata::License.in(site_id: @cur_node.try(:opendata_site_ids)).and_public.pluck(:name, :id) if @cur_node.present? %>
 <% if @item.opendata_dataset_state == 'existance' %>
   <%= jquery do %>
-    $("option[value='same']").text("<%= I18n.t("cms.options.opendata_resource.existance") %>");
+    $("option[value='same']").text(<%== I18n.t("cms.options.opendata_resource.existance").to_json %>);
   <% end %>
 <% end %>
 
@@ -100,7 +100,7 @@
     var resultNode = rootNode.find(".od-resource-file-save-status");
     $.ajax({
       type: "POST",
-      url: "<%= update_opendata_resources_path %>",
+      url: <%== update_opendata_resources_path.to_json %>,
       dataType: "json",
       cache: false,
       data: data,
@@ -108,7 +108,7 @@
         resultNode.html(SS.loading);
       },
       success: function (res, status) {
-        resultNode.text("<%= t('ss.notice.saved') %>");
+        resultNode.text(<%== t('ss.notice.saved').to_json %>);
       },
       error: function (xhr, status, error) {
         resultNode.text(["== Error =="].concat(xhr.responseJSON).join("<br>"));

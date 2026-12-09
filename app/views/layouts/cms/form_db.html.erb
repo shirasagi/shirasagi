@@ -27,7 +27,7 @@
 
 <div class="form-db-page">
   <% if notice %>
-    <%= jquery do %>SS.notice('<%= br notice %>', <%== flash[:notice_options].to_json %>);<% end %>
+    <%= jquery do %>SS.notice(<%== (br notice).to_json %>, <%== flash[:notice_options].to_json %>);<% end %>
   <% end %>
 
   <%= render template: '_head' %>

@@ -2,7 +2,7 @@
 $('.send .delete').on('click', function() {
   var checkedCount = $('.list-item :checked').length;
   if (checkedCount === 0){
-    alert("<%= I18n.t("errors.messages.plz_check_targets_to_delete") %>");
+    alert(<%== I18n.t("errors.messages.plz_check_targets_to_delete").to_json %>);
     return false;
   }
 });

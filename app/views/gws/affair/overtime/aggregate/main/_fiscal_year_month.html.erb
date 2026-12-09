@@ -15,11 +15,11 @@
 %>
 <%= jquery do %>
 var yearMonthNavi = new Gws_Category_Navi('.year-navi');
-yearMonthNavi.setBaseUrl('<%= url_for(fiscal_year: "ID") %>');
+yearMonthNavi.setBaseUrl(<%== url_for(fiscal_year: "ID").to_json %>);
 yearMonthNavi.render(<%== fiscal_year_dropdown_items.to_json %>, { hideClose: true });
 
 var monthNavi = new Gws_Category_Navi('.month-navi');
-monthNavi.setBaseUrl('<%= url_for(month: "ID") %>');
+monthNavi.setBaseUrl(<%== url_for(month: "ID").to_json %>);
 monthNavi.render(<%== month_dropdown_items.to_json %>, { hideClose: true });
 <% end %>
 

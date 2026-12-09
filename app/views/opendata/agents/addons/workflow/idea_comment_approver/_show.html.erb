@@ -10,7 +10,7 @@
       approvers.push($(this).prop("value"));
     });
     if (approvers.length === 0 && $(this).attr("type") === "request") {
-      alert('<%= @model.t :workflow_approvers %><%= t("errors.messages.not_select") %>');
+      alert(<%== "#{@model.t(:workflow_approvers)}#{t("errors.messages.not_select")}".to_json %>);
       return;
     }
     required_counts = [];
@@ -21,14 +21,14 @@
     uri = [];
     uri[0] = location.pathname.split("/")[0];
     uri[1] = location.pathname.split("/")[1];
-    uri[2] = "opendata" + '<%= @cur_node? @cur_node.id : "" %>';
+    uri[2] = "opendata" + <%== (@cur_node? @cur_node.id : "").to_json %>;
     uri[3] = "workflow";
     uri[4] = "idea_comments";
-    uri[5] = "<%= @item.id %>";
+    uri[5] = <%== @item.id.to_s.to_json %>;
     uri[6] = $(this).attr("updatetype") + "_update";
     uri = uri.join("/");
 
-    redirect_location = "<%= opendata_idea_comments_path(cid: @cur_node.id, idea_id: params[:idea_id]) %>";
+    redirect_location = <%== opendata_idea_comments_path(cid: @cur_node.id, idea_id: params[:idea_id]).to_json %>;
     $.ajax({
       type: "post",
       url: uri,
@@ -37,8 +37,8 @@
         workflow_approvers: approvers,
         workflow_required_counts: required_counts,
         remand_comment: $("#remand_comment").prop("value"),
-        url: "<%= request.url %>",
-        model: "<%= @model %>"
+        url: <%== request.url.to_json %>,
+        model: <%== @model.to_s.to_json %>
       },
       success: function (data) {
         if (data["workflow_state"] === "approve" && redirect_location !== "") {
@@ -71,10 +71,10 @@ $(".workflow-partial-section").each(function () {
   uri = [];
   uri[0] = location.pathname.split("/")[0];
   uri[1] = location.pathname.split("/")[1];
-  uri[2] = "opendata" + '<%= @cur_node? @cur_node.id : "" %>';
+  uri[2] = "opendata" + <%== (@cur_node? @cur_node.id : "").to_json %>;
   uri[3] = "workflow";
   uri[4] = "idea_comments";
-  uri[5] = "<%= @item.id %>";
+  uri[5] = <%== @item.id.to_s.to_json %>;
   uri[6] = "wizard";
   uri = uri.join("/");
   $.ajax({

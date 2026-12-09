@@ -5,7 +5,7 @@
   syntax_check = cms_syntax_check_enabled?
 %>
 <%= jquery do %>
-switch ("<%= SS.config.cms.html_editor %>"){
+switch (<%== SS.config.cms.html_editor.to_json %>){
   case "ckeditor":
     window.Cms_HTML_Editor = Cms_Editor_CKEditor
     break;

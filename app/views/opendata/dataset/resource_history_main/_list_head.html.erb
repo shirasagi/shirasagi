@@ -57,7 +57,7 @@
     }
     ymd = ymd.format("YYYYMMDD");
 
-    var url = '<%= url_for(action: :index, ymd: ':ymd') %>';
+    var url = <%== url_for(action: :index, ymd: ':ymd').to_json %>;
     url = url.replace(':ymd', ymd);
 
     setTimeout(function() {

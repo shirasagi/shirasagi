@@ -17,7 +17,7 @@
       var ymd = $input.val();
       ymd = ymd.replace(/\//g, '');
 
-      var url = '<%= url_for(action: :index, ymd: ':ymd') %>';
+      var url = <%== url_for(action: :index, ymd: ':ymd').to_json %>;
       url = url.replace(':ymd', ymd);
       url = url.replace('//', '/')
 

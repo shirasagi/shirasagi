@@ -17,7 +17,7 @@
   end
 %>
 <%= jquery do %>
-new Gws_Affair_Menu("<%= current_navi %>", "ss_affair_navi_site_<%= @cur_site.id %>");
+new Gws_Affair_Menu(<%== current_navi.to_s.to_json %>, "ss_affair_navi_site_<%= @cur_site.id %>");
 <% end %>
 
 <nav class="mod-navi current-navi">
