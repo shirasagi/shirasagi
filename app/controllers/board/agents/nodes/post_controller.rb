@@ -63,7 +63,7 @@ class Board::Agents::Nodes::PostController < ApplicationController
       captcha_valid?(@item)
     end
     if @item.errors.present?
-      render action: :new
+      render action: :new, status: :unprocessable_content
       return
     end
 
@@ -82,7 +82,7 @@ class Board::Agents::Nodes::PostController < ApplicationController
       captcha_valid?(@item)
     end
     if @item.errors.present?
-      render action: :new_reply
+      render action: :new_reply, status: :unprocessable_content
       return
     end
 

@@ -197,6 +197,7 @@ class Gws::Share::Management::FilesController < ApplicationController
   def render_destroy(result, opts = {})
     location = opts[:location].presence || crud_redirect_url || { action: :index }
     render_opts = opts[:render].presence || { template: "delete" }
+    render_opts = { action: render_opts } unless render_opts.is_a?(Hash)
     if params[:action] == "active"
       notice = opts[:notice].presence || t("ss.notice.restored")
     elsif params[:action] == "destroy"
@@ -212,7 +213,7 @@ class Gws::Share::Management::FilesController < ApplicationController
       end
     else
       respond_to do |format|
-        format.html { render render_opts }
+        format.html { render status: :unprocessable_content, **render_opts }
         format.json { render json: @item.errors.full_messages, status: :unprocessable_content }
       end
     end

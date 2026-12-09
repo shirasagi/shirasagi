@@ -126,6 +126,7 @@ module SS::CrudFilter
   def render_create(result, opts = {})
     location = opts[:location].presence || crud_redirect_url || { action: :show, id: @item }
     render_opts = opts[:render].presence || { template: "new" }
+    render_opts = { action: render_opts } unless render_opts.is_a?(Hash)
     notice = opts[:notice].presence || t("ss.notice.saved")
 
     if result
@@ -135,7 +136,7 @@ module SS::CrudFilter
       end
     else
       respond_to do |format|
-        format.html { render render_opts }
+        format.html { render status: :unprocessable_content, **render_opts }
         format.json { render json: @item.errors.full_messages, status: :unprocessable_content, content_type: json_content_type }
       end
     end
@@ -144,6 +145,7 @@ module SS::CrudFilter
   def render_update(result, opts = {})
     location = opts[:location].presence || crud_redirect_url || { action: :show }
     render_opts = opts[:render].presence || { template: "edit" }
+    render_opts = { action: render_opts } unless render_opts.is_a?(Hash)
     notice = opts[:notice].presence || t("ss.notice.saved")
 
     if result
@@ -153,7 +155,7 @@ module SS::CrudFilter
       end
     else
       respond_to do |format|
-        format.html { render render_opts }
+        format.html { render status: :unprocessable_content, **render_opts }
         format.json { render json: @item.errors.full_messages, status: :unprocessable_content, content_type: json_content_type }
       end
     end
@@ -162,6 +164,7 @@ module SS::CrudFilter
   def render_destroy(result, opts = {})
     location = opts[:location].presence || crud_redirect_url || { action: :index }
     render_opts = opts[:render].presence || { template: "delete" }
+    render_opts = { action: render_opts } unless render_opts.is_a?(Hash)
     notice = opts[:notice].presence || t("ss.notice.deleted")
 
     if result
@@ -171,7 +174,7 @@ module SS::CrudFilter
       end
     else
       respond_to do |format|
-        format.html { render render_opts }
+        format.html { render status: :unprocessable_content, **render_opts }
         format.json { render json: @item.errors.full_messages, status: :unprocessable_content }
       end
     end
