@@ -5,6 +5,9 @@ class Sns::Login::SamlController < ApplicationController
   skip_before_action :verify_authenticity_token, raise: false, only: :consume
   skip_before_action :logged_in?
   before_action :set_item
+  # 無効にした SAML 設定では、ログインを開始・完了させない（ログイン画面に表示されない設定の URL を直接開いた場合も含む）。
+  # メタデータは公開を前提とした SP の情報で、無効にしている間も IdP 側の設定を作業できるよう、引き続き返す。
+  before_action :check_enabled, except: :metadata
 
   model Sys::Auth::Saml
 
@@ -26,6 +29,10 @@ class Sns::Login::SamlController < ApplicationController
 
   def set_item
     @item ||= @model.find_by(filename: params[:id])
+  end
+
+  def check_enabled
+    raise "404" if @item.state != "enabled"
   end
 
   def settings
