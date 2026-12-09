@@ -246,9 +246,6 @@ Rails.application.routes.draw do
     end
 
     namespace "apis" do
-      namespace "overtime" do
-        resources :results, only: [:edit, :update]
-      end
       get "duty_hours" => "duty_hours#index"
       get "duty_notices" => "duty_notices#index"
       get "holiday_calendars" => "holiday_calendars#index"
