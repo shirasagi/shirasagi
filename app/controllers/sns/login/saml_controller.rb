@@ -54,8 +54,7 @@ class Sns::Login::SamlController < ApplicationController
     end
   end
 
-  # 署名で保護された Assertion の SubjectConfirmationData に、要求した AuthnRequest の ID が InResponseTo として
-  # 記載されているかを確認する。
+  # 署名で保護された Assertion に、要求した AuthnRequest への応答として有効な SubjectConfirmationData があるかを確認する。
   #
   # response.in_response_to が返すのは外側の <samlp:Response> の InResponseTo で、IdP が Assertion にだけ署名する構成では
   # 改ざんできる。また ruby-saml は SubjectConfirmationData に InResponseTo がない場合は照合しない。そのため、盗んだ
@@ -64,27 +63,53 @@ class Sns::Login::SamlController < ApplicationController
   #
   # SAML 2.0 Profiles 4.1.4.2 では、AuthnRequest への応答である bearer の SubjectConfirmationData は
   # InResponseTo を含まなければならない（MUST）とされているため、これを必須にする。
+  #
+  # InResponseTo・有効期間（NotBefore, NotOnOrAfter）・Recipient は、同じ SubjectConfirmationData でまとめて確認する。
+  # ruby-saml はいずれか 1 つの要素が条件を満たせば成功とするため、要素ごとに別々に確認すると、
+  # 「InResponseTo はないが期限内の要素」と「InResponseTo は一致するが期限切れの要素」の組み合わせを受け入れてしまう。
   def signed_assertion_in_response_to?(response, request_id)
     # 署名済み Assertion（または署名済み Response 直下の Assertion）だけを対象にする。
     # 文書全体を探すと、署名の外側に差し込まれた偽の要素を拾ってしまうため。
     nodes = response.send(:xpath_from_signed_assertion, "/a:Subject/a:SubjectConfirmation")
+    now = Time.now.utc
     found = nodes.any? do |subject_confirmation|
       method = subject_confirmation.attributes["Method"]
       next false if method.present? && method != "urn:oasis:names:tc:SAML:2.0:cm:bearer"
 
       data = REXML::XPath.first(
         subject_confirmation, "a:SubjectConfirmationData", { "a" => OneLogin::RubySaml::Response::ASSERTION })
-      !data.nil? && data.attributes["InResponseTo"] == request_id
+      next false if data.nil?
+
+      valid_subject_confirmation_data?(response, data, request_id, now)
     end
     unless found
       Rails.logger.warn do
-        "SubjectConfirmationData in the signed assertion has no InResponseTo matching #{request_id}"
+        "No valid SubjectConfirmationData with InResponseTo matching #{request_id} in the signed assertion"
       end
     end
     found
   rescue => e
     Rails.logger.warn { "Failed to read SubjectConfirmationData: #{e.class}: #{e.message}" } rescue nil
     false
+  end
+
+  # 1 つの SubjectConfirmationData が、InResponseTo・有効期間・Recipient のすべてを満たすかを返す。
+  # 有効期間と Recipient の判定は ruby-saml の validate_subject_confirmation に合わせる（属性がない場合は確認しない）。
+  def valid_subject_confirmation_data?(response, data, request_id, now)
+    attrs = data.attributes
+    return false if attrs["InResponseTo"] != request_id
+
+    drift = response.send(:allowed_clock_drift)
+    not_before = response.send(:parse_time, data, "NotBefore")
+    return false if not_before && now < not_before - drift
+
+    not_on_or_after = response.send(:parse_time, data, "NotOnOrAfter")
+    return false if not_on_or_after && now >= not_on_or_after + drift
+
+    recipient = attrs["Recipient"]
+    return false if recipient && recipient != response.settings.assertion_consumer_service_url
+
+    true
   end
 
   # トークンが、この SAML 設定（@item）で発行されたものかを返す。

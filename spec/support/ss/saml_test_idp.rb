@@ -58,17 +58,26 @@ shared_context "saml test idp" do
   end
 
   # IdP の鍵で署名した Assertion を返す。in_response_to が nil の場合、SubjectConfirmationData に InResponseTo を含めない。
-  def signed_assertion(in_response_to:, sp_filename: filename)
+  #
+  # subject_confirmations に Hash の配列を渡すと、その数だけ SubjectConfirmation を作る。各 Hash のキー:
+  #   in_response_to: InResponseTo（nil なら含めない）
+  #   not_before: NotBefore（nil なら含めない）
+  #   not_on_or_after: NotOnOrAfter（既定: 5 分後。nil なら含めない）
+  #   recipient: Recipient（既定: sp_filename の設定の consume の URL。nil なら含めない）
+  def signed_assertion(in_response_to:, sp_filename: filename, subject_confirmations: nil)
     now = Time.zone.now
-    in_response_to_attr = in_response_to ? %( InResponseTo="#{in_response_to}") : ""
+    subject_confirmations ||= [{ in_response_to: in_response_to }]
+    defaults = { not_on_or_after: now + 5.minutes, recipient: acs_url_of(sp_filename) }
+    subject_confirmations_xml = subject_confirmations.map do |confirmation|
+      attrs = defaults.merge(confirmation)
+      subject_confirmation_xml(**attrs)
+    end.join
     xml = <<~XML.gsub(/>\s+</, "><").strip
       <saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_#{SecureRandom.uuid}" Version="2.0" IssueInstant="#{xml_time(now)}">
         <saml:Issuer>#{idp_entity_id}</saml:Issuer>
         <saml:Subject>
           <saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified">#{user.uid}</saml:NameID>
-          <saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">
-            <saml:SubjectConfirmationData#{in_response_to_attr} NotOnOrAfter="#{xml_time(now + 5.minutes)}" Recipient="#{acs_url_of(sp_filename)}"/>
-          </saml:SubjectConfirmation>
+          #{subject_confirmations_xml}
         </saml:Subject>
         <saml:Conditions NotBefore="#{xml_time(now - 1.minute)}" NotOnOrAfter="#{xml_time(now + 5.minutes)}">
           <saml:AudienceRestriction>
@@ -86,6 +95,15 @@ shared_context "saml test idp" do
     doc = XMLSecurity::Document.new(xml)
     doc.sign_document(idp_key, idp_cert, XMLSecurity::Document::RSA_SHA256, XMLSecurity::Document::SHA256)
     doc.root.to_s
+  end
+
+  def subject_confirmation_xml(in_response_to: nil, not_before: nil, not_on_or_after: nil, recipient: nil)
+    attrs = {
+      "InResponseTo" => in_response_to, "NotBefore" => not_before && xml_time(not_before),
+      "NotOnOrAfter" => not_on_or_after && xml_time(not_on_or_after), "Recipient" => recipient
+    }.compact.map { |name, value| %( #{name}="#{value}") }.join
+    method = "urn:oasis:names:tc:SAML:2.0:cm:bearer"
+    %(<saml:SubjectConfirmation Method="#{method}"><saml:SubjectConfirmationData#{attrs}/></saml:SubjectConfirmation>)
   end
 
   # 署名していない Response で Assertion を包む（攻撃者が自由に組み立てられる部分）
