@@ -52,6 +52,49 @@ describe "sns/login/saml", type: :request, dbscope: :example do
     end
   end
 
+  # A で始めたログインを、A を無効にした後に、同じ IdP を使う別の有効な設定 B で完了させようとしても、受け付けない。
+  context "when the login started with a disabled setting is completed with another enabled setting" do
+    let(:other_filename) { unique_id }
+
+    before do
+      Sys::Auth::Saml.create!(
+        name: unique_id, filename: other_filename, entity_id: idp_entity_id, sso_url: "https://idp.example.jp/sso",
+        name_id_format: "urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified",
+        x509_cert: SS::Crypto.encrypt(idp_cert.to_pem))
+    end
+
+    # A の init で発行された RelayState を、B 宛ての応答と一緒に B の consume へ送る
+    it "#consume" do
+      state, request_id = saml_init
+      item.update!(state: "disabled")
+
+      post_consume(valid_response(request_id, sp_filename: other_filename), state, sp_filename: other_filename)
+      expect(response.status).to eq 404
+      expect(logged_in?).to be_falsey
+      expect(SS::SSOToken.where(token: state).count).to eq 0
+    end
+
+    # A の consume で作られた handle を、B の finish へ渡す。
+    # ブラウザに紐付ける Cookie は A のパスに保存されるが、利用者は自分のブラウザの Cookie を B のパスへ複製できる。
+    it "#finish" do
+      state, request_id = saml_init
+      post_consume(valid_response(request_id), state)
+      expect(response.status).to eq 303
+      handle = Rack::Utils.parse_query(URI(response.location).query)["handle"]
+      item.update!(state: "disabled")
+
+      cookie_name = "#{Sns::Login::SamlController::BROWSER_BINDING_COOKIE_PREFIX}#{state}"
+      cookie = cookies.get_cookie(cookie_name)
+      expect(cookie).to be_present
+      cookies[cookie_name] = cookie.value
+
+      get sns_login_saml_finish_path(id: other_filename, handle: handle)
+      expect(response.status).to eq 404
+      expect(logged_in?).to be_falsey
+      expect(SS::SSOToken.where(token: handle).count).to eq 0
+    end
+  end
+
   context "when the saml setting is enabled" do
     it do
       state, request_id = saml_init

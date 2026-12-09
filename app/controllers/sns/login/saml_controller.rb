@@ -28,7 +28,8 @@ class Sns::Login::SamlController < ApplicationController
   private
 
   def set_item
-    @item ||= @model.find_by(filename: params[:id])
+    return @item if instance_variable_defined?(:@item)
+    @item = @model.find_by(filename: params[:id])
   end
 
   def check_enabled
@@ -86,6 +87,13 @@ class Sns::Login::SamlController < ApplicationController
     false
   end
 
+  # トークンが、この SAML 設定（@item）で発行されたものかを返す。
+  # init・consume・finish のすべてを同じ設定で行ったログインだけを完了させ、
+  # 無効にした設定で始めたログインを、別の有効な設定の consume や finish で完了させないようにする。
+  def issued_by_item?(token)
+    token.auth_setting_type == @item.class.name && token.auth_setting_id == @item.id
+  end
+
   def browser_binding_cookie_name(relay_state)
     "#{BROWSER_BINDING_COOKIE_PREFIX}#{relay_state}"
   end
@@ -116,7 +124,7 @@ class Sns::Login::SamlController < ApplicationController
   end
 
   def authorize_failure
-    Rails.logger.debug("authorize failure")
+    Rails.logger.debug { "authorize failure" }
     raise "403"
   end
 
@@ -154,7 +162,7 @@ class Sns::Login::SamlController < ApplicationController
     browser_secret = SecureRandom.urlsafe_base64(32)
     sso_token = SS::SSOToken.create_token!(
       ref: ref, login_path: login_path, saml_request_id: request.request_id,
-      browser_binding_digest: SS::SSOToken.digest_browser_binding(browser_secret))
+      browser_binding_digest: SS::SSOToken.digest_browser_binding(browser_secret), auth_setting: @item)
     bind_browser(sso_token, browser_secret)
     redirect_to(request.create(settings, RelayState: sso_token.token, ForceAuthn: "true"))
   end
@@ -169,6 +177,8 @@ class Sns::Login::SamlController < ApplicationController
     raise "404" unless sso_token.available?
     # AuthnRequest の ID が記録されていないトークン（SP が発行した要求に対応しない応答）は受け付けない
     raise "404" if sso_token.saml_request_id.blank?
+    # 別の SAML 設定の init で発行されたトークン（RelayState）は受け付けない
+    raise "404" unless issued_by_item?(sso_token)
 
     # InResponseTo が、このトークンを発行した AuthnRequest の ID と一致する応答だけを受け付ける。
     # 外側の Response だけでなく、署名で保護された Assertion の SubjectConfirmationData の InResponseTo も照合する。
@@ -179,14 +189,14 @@ class Sns::Login::SamlController < ApplicationController
 
     if !response.is_valid? || response.in_response_to != sso_token.saml_request_id ||
        !signed_assertion_in_response_to?(response, sso_token.saml_request_id)
-      Rails.logger.warn("Failed to validate SAMLResponse:\n  #{response.errors.join("\n  ")}") rescue nil
+      Rails.logger.warn { "Failed to validate SAMLResponse:\n  #{response.errors.join("\n  ")}" } rescue nil
       render_login nil, nil, alert: response.status_message.presence
       return
     end
 
     user = SS::User.uid_or_email(response.nameid).and_enabled.and_unlocked.first
     if user.blank?
-      Rails.logger.info("#{response.nameid}: user not found")
+      Rails.logger.info { "#{response.nameid}: user not found" }
       render_login nil, nil
       return
     end
@@ -194,7 +204,7 @@ class Sns::Login::SamlController < ApplicationController
     # ここではまだログインさせない。init を実行したブラウザかどうかを finish で照合してからログインさせる。
     pending_token = SS::SSOToken.create_token!(
       ref: sso_token.ref, login_path: sso_token.login_path, browser_binding_digest: sso_token.browser_binding_digest,
-      saml_relay_state: sso_token.token, saml_user_id: user.id)
+      saml_relay_state: sso_token.token, saml_user_id: user.id, auth_setting: @item)
     redirect_to sns_login_saml_finish_path(id: @item.filename, handle: pending_token.token), status: :see_other
   end
 
@@ -208,9 +218,12 @@ class Sns::Login::SamlController < ApplicationController
     raise "404" if pending_token.blank?
     raise "404" unless pending_token.available?
 
+    # 別の SAML 設定の consume で作られたトークン（handle）は受け付けない
+    raise "404" unless issued_by_item?(pending_token)
+
     # init を実行したブラウザ以外での完了（ログイン CSRF など）は受け付けない
     unless browser_bound?(pending_token)
-      Rails.logger.warn("SAML login was completed in a browser other than the one that initiated the login") rescue nil
+      Rails.logger.warn { "SAML login was completed in a browser other than the one that initiated the login" } rescue nil
       render_login nil, nil
       return
     end
@@ -218,7 +231,7 @@ class Sns::Login::SamlController < ApplicationController
     # consume から finish までの間に、利用者が無効化・ロックされた場合を考慮して、もう一度確認する
     user = SS::User.where(id: pending_token.saml_user_id).and_enabled.and_unlocked.first
     if user.blank?
-      Rails.logger.info("#{pending_token.saml_user_id}: user not found")
+      Rails.logger.info { "#{pending_token.saml_user_id}: user not found" } rescue nil
       render_login nil, nil
       return
     end

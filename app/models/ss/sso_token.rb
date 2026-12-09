@@ -14,6 +14,7 @@ class SS::SSOToken
   #   saml_user_id: 応答で認証された利用者の ID
   field :saml_relay_state, type: String
   field :saml_user_id, type: Integer
+  belongs_to :auth_setting, polymorphic: true
 
   validates :token, presence: true, uniqueness: true
 

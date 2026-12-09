@@ -4,12 +4,13 @@
 # Keycloak では再現が難しい応答（InResponseTo を含まない Assertion など）を送るテストで使う。
 #
 # 使う側で filename と user を定義すること。
+# 応答を組み立てるヘルパーは、sp_filename に別の SAML 設定のファイル名を渡すと、その設定（SP）宛ての応答を組み立てる。
 shared_context "saml test idp" do
   # request spec でシラサギへアクセスする URL のオリジン（rack-test の既定）
   let(:host) { "http://www.example.com" }
   let(:idp_entity_id) { "https://idp.example.jp/#{unique_id}" }
-  let(:sp_entity_id) { "#{host}/.mypage/login/saml/#{filename}" }
-  let(:acs_url) { "#{sp_entity_id}/consume" }
+  let(:sp_entity_id) { sp_entity_id_of(filename) }
+  let(:acs_url) { acs_url_of(filename) }
 
   let(:idp_key) { OpenSSL::PKey::RSA.new(2048) }
   let(:idp_cert) do
@@ -31,6 +32,14 @@ shared_context "saml test idp" do
       x509_cert: SS::Crypto.encrypt(idp_cert.to_pem))
   end
 
+  def sp_entity_id_of(sp_filename)
+    "#{host}/.mypage/login/saml/#{sp_filename}"
+  end
+
+  def acs_url_of(sp_filename)
+    "#{sp_entity_id_of(sp_filename)}/consume"
+  end
+
   # SAML の init を呼び、RelayState と AuthnRequest の ID を返す
   def saml_init(url = sns_login_saml_path(id: filename))
     get url
@@ -49,7 +58,7 @@ shared_context "saml test idp" do
   end
 
   # IdP の鍵で署名した Assertion を返す。in_response_to が nil の場合、SubjectConfirmationData に InResponseTo を含めない。
-  def signed_assertion(in_response_to:)
+  def signed_assertion(in_response_to:, sp_filename: filename)
     now = Time.zone.now
     in_response_to_attr = in_response_to ? %( InResponseTo="#{in_response_to}") : ""
     xml = <<~XML.gsub(/>\s+</, "><").strip
@@ -58,12 +67,12 @@ shared_context "saml test idp" do
         <saml:Subject>
           <saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified">#{user.uid}</saml:NameID>
           <saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">
-            <saml:SubjectConfirmationData#{in_response_to_attr} NotOnOrAfter="#{xml_time(now + 5.minutes)}" Recipient="#{acs_url}"/>
+            <saml:SubjectConfirmationData#{in_response_to_attr} NotOnOrAfter="#{xml_time(now + 5.minutes)}" Recipient="#{acs_url_of(sp_filename)}"/>
           </saml:SubjectConfirmation>
         </saml:Subject>
         <saml:Conditions NotBefore="#{xml_time(now - 1.minute)}" NotOnOrAfter="#{xml_time(now + 5.minutes)}">
           <saml:AudienceRestriction>
-            <saml:Audience>#{sp_entity_id}</saml:Audience>
+            <saml:Audience>#{sp_entity_id_of(sp_filename)}</saml:Audience>
           </saml:AudienceRestriction>
         </saml:Conditions>
         <saml:AuthnStatement AuthnInstant="#{xml_time(now)}" SessionIndex="_#{SecureRandom.uuid}">
@@ -83,20 +92,22 @@ shared_context "saml test idp" do
   #
   # テスト用の署名（ruby-saml の sign_document）は、正規化で samlp などの名前空間を含めるため（InclusiveNamespaces）、
   # samlp を宣言した要素の中に入れると署名が壊れる。そのため、protocol の名前空間には別の接頭辞（p）を使う。
-  def unsigned_response(assertion, in_response_to:)
+  def unsigned_response(assertion, in_response_to:, sp_filename: filename)
     <<~XML.strip
-      <p:Response xmlns:p="urn:oasis:names:tc:SAML:2.0:protocol" ID="_#{SecureRandom.uuid}" Version="2.0" IssueInstant="#{xml_time(Time.zone.now)}" InResponseTo="#{in_response_to}" Destination="#{acs_url}"><saml:Issuer xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">#{idp_entity_id}</saml:Issuer><p:Status><p:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/></p:Status>#{assertion}</p:Response>
+      <p:Response xmlns:p="urn:oasis:names:tc:SAML:2.0:protocol" ID="_#{SecureRandom.uuid}" Version="2.0" IssueInstant="#{xml_time(Time.zone.now)}" InResponseTo="#{in_response_to}" Destination="#{acs_url_of(sp_filename)}"><saml:Issuer xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">#{idp_entity_id}</saml:Issuer><p:Status><p:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/></p:Status>#{assertion}</p:Response>
     XML
   end
 
   # IdP が正規に返す応答（AuthnRequest に対応する、署名済み Assertion を含む応答）
-  def valid_response(request_id)
-    unsigned_response(signed_assertion(in_response_to: request_id), in_response_to: request_id)
+  def valid_response(request_id, sp_filename: filename)
+    unsigned_response(
+      signed_assertion(in_response_to: request_id, sp_filename: sp_filename), in_response_to: request_id,
+      sp_filename: sp_filename)
   end
 
   # origin を指定すると、そのオリジン（https://www.example.com など）へ送る
-  def post_consume(xml, state, origin: "")
-    post "#{origin}/.mypage/login/saml/#{filename}/consume",
+  def post_consume(xml, state, origin: "", sp_filename: filename)
+    post "#{origin}/.mypage/login/saml/#{sp_filename}/consume",
       params: { "SAMLResponse" => Base64.strict_encode64(xml), "RelayState" => state }
   end
 end
