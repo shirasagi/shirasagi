@@ -6,6 +6,9 @@ class SS::SSOToken
   field :login_path, type: String
   # SAML の AuthnRequest の ID。consume で InResponseTo と照合する
   field :saml_request_id, type: String
+  # トークンを発行したブラウザに保存した秘密値（Cookie）の SHA-256 ダイジェスト。
+  # consume で照合し、別のブラウザで発行されたトークン（RelayState）を使えないようにする
+  field :browser_binding_digest, type: String
 
   validates :token, presence: true, uniqueness: true
 
@@ -26,6 +29,16 @@ class SS::SSOToken
     def and_unavailable
       all.where(created: { "$lt" => Time.zone.now.to_i - Sys::Auth::Base::READY_STATE_EXPIRES_IN })
     end
+  end
+
+  def self.digest_browser_binding(value)
+    Digest::SHA256.hexdigest(value.to_s)
+  end
+
+  def browser_binding_match?(value)
+    return false if browser_binding_digest.blank? || value.blank?
+
+    ActiveSupport::SecurityUtils.secure_compare(browser_binding_digest, self.class.digest_browser_binding(value))
   end
 
   def available?
