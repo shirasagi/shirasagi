@@ -7,10 +7,10 @@
 
     var $wrap = $this.closest('.approvals');
 
-    var href = '<%= edit_gws_schedule_approval_path(plan_id: @item) %>';
+    var href = <%== edit_gws_schedule_approval_path(plan_id: @item).to_json %>;
     var query = $.param({
       item: { approval_state: val },
-      redirect_to: '<%= request.fullpath %>'
+      redirect_to: <%== request.fullpath.to_json %>
     });
 
     var $a = $('<a/>');

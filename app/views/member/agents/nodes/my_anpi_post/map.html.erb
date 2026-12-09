@@ -41,7 +41,7 @@
   var map = new Board_Map(canvas, opts);
   <% @items.each do |item| %>
   <% next if item.point.blank? || item.point.loc.blank? %>
-  map.addMarker([<%= item.point.loc.lng %>, <%= item.point.loc.lat %>], { markerId: "<%= item.id %>" });
+  map.addMarker([<%= item.point.loc.lng %>, <%= item.point.loc.lat %>], { markerId: <%== item.id.to_s.to_json %> });
   <% end %>
 <% end %>
 <% end %>

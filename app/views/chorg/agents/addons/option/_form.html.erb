@@ -19,7 +19,7 @@
 <%= jquery do %>
   $('#item-form').submit(function(){
     if ($("#item_in_revision_csv_file").val()) {
-      if (!confirm('<%= I18n.t("chorg.messages.import_revision_file_confirmation") %>')) {
+      if (!confirm(<%== I18n.t("chorg.messages.import_revision_file_confirmation").to_json %>)) {
         return false;
       }
     }

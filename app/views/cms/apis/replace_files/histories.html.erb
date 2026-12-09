@@ -1,5 +1,5 @@
 <%= jquery do %>
-  SS_ReplaceFile.instance().renderHistory("<%= t('ss.confirm.restore_file') %>", "<%= t('ss.confirm.delete_file_histories') %>", "<%= url_for(action: :histories) %>");
+  SS_ReplaceFile.instance().renderHistory(<%== t('ss.confirm.restore_file').to_json %>, <%== t('ss.confirm.delete_file_histories').to_json %>, <%== url_for(action: :histories).to_json %>);
 <% end %>
 
 <%

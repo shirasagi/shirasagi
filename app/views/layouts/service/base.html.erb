@@ -89,7 +89,7 @@
   SS.env = <%== Rails.env %>;
   SS.timezone = <%== Time.zone.name.to_json %>;
   <% if notice %>
-    SS.ready(function() { SS.notice('<%= br notice %>', <%== flash[:notice_options].to_json %>) });
+    SS.ready(function() { SS.notice(<%== (br notice).to_json %>, <%== flash[:notice_options].to_json %>) });
   <% end %>
 <% end %>
 </body>

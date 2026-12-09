@@ -1,17 +1,17 @@
 <%= jquery do %>
   var options = {};
-  options.request_url = "<%= SS.request_path(request) %>";
-  options.workflow_node = "workflow" + "<%= @cur_node? @cur_node.id : "" %>";
+  options.request_url = <%== SS.request_path(request).to_json %>;
+  options.workflow_node = "workflow" + <%== (@cur_node? @cur_node.id : "").to_json %>;
   options.user_id = <%= @cur_user.id %>;
   options.errors = {};
-  options.errors.not_select = "<%= @model.t :workflow_approvers %><%= t("errors.messages.not_select") %>";
+  options.errors.not_select = <%== "#{@model.t(:workflow_approvers)}#{t("errors.messages.not_select")}".to_json %>;
 
   options.paths = {};
-  var wizard_path = "<%= @item.try(:workflow_wizard_path).to_s %>";
+  var wizard_path = <%== @item.try(:workflow_wizard_path).to_s.to_json %>;
   if (wizard_path) {
     options.paths["wizard"] = wizard_path;
   }
-  var pages_path = "<%= @item.try(:workflow_pages_path).to_s %>";
+  var pages_path = <%== @item.try(:workflow_pages_path).to_s.to_json %>;
   if (pages_path) {
     options.paths["pages"] = pages_path;
   }

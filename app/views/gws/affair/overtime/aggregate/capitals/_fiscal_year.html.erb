@@ -8,7 +8,7 @@
 
 <%= jquery do %>
 var yearNavi = new Gws_Category_Navi('.year-navi');
-yearNavi.setBaseUrl('<%= url_for(fiscal_year: "ID") %>');
+yearNavi.setBaseUrl(<%== url_for(fiscal_year: "ID").to_json %>);
 yearNavi.render(<%== year_items %>, { hideClose: true });
 <% end %>
 

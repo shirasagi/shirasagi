@@ -5,7 +5,7 @@ var $group = $('#addon-gws-agents-addons-workload-member .ajax-selected:first');
 var loadOptions = function() {
   var year = $year.val() || 0;
   var group = $group.find('[name="item[member_group_id]"]').val() || 0;
-  var url = "<%= gws_workload_apis_work_form_options_path(action: :form_options, id: @item.id, year: "YEAR", group: "GROUP") %>";
+  var url = <%== gws_workload_apis_work_form_options_path(action: :form_options, id: @item.id, year: "YEAR", group: "GROUP").to_json %>;
 
   url = url.replace('YEAR', year);
   url = url.replace('GROUP', group);

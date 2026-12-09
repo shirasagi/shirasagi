@@ -70,7 +70,7 @@
 </dl>
 
 <%= jquery do %>
-  var $templateSelect = $("<%= "##{addon[:id]}" %>").find('#<%= loop_setting_select_id %>');
+  var $templateSelect = $(<%== "##{addon[:id]}".to_json %>).find('#<%= loop_setting_select_id %>');
 
   // テンプレート選択時に textarea を readonly にする (内容は保持)
   if ($templateSelect.length) {

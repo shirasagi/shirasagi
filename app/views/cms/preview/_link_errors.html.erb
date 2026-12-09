@@ -28,9 +28,9 @@
 %>
 <%= jquery do %>
   var linkErrors = <%== error_urls.to_json %>;
-  var previewPath = "<%= cms_preview_path(path: "") %>";
-  var fullUrl = "<%= @cur_site.full_root_url.sub(/\/$/, "") %>";
-  var curDir = "<%= cur_dir %>"
+  var previewPath = <%== cms_preview_path(path: "").to_json %>;
+  var fullUrl = <%== @cur_site.full_root_url.sub(/\/$/, "").to_json %>;
+  var curDir = <%== cur_dir.to_json %>
 
   if (linkErrors) {
     $.each(linkErrors, function() {
@@ -60,7 +60,7 @@
       }
     });
     $("a.ss-check-links-error").each(function() {
-      var text = $(this).text() ? ("[<%= t("ss.broken_link") %>]" + $(this).text()) : "[<%= t("ss.broken_link") %>]";
+      var text = $(this).text() ? (<%== "[#{t("ss.broken_link")}]".to_json %> + $(this).text()) : <%== "[#{t("ss.broken_link")}]".to_json %>;
       $(this).text(text);
     });
   }

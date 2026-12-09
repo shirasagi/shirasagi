@@ -1,7 +1,7 @@
 <% licenses = Opendata::License.in(site_id: @cur_node.try(:opendata_site_ids)).and_public.pluck(:name, :id) if @cur_node.present? %>
 <% if @item.opendata_dataset_state == 'existance' %>
   <%= jquery do %>
-    $("option[value='same']").text("<%= I18n.t("cms.options.opendata_resource.existance") %>");
+    $("option[value='same']").text(<%== I18n.t("cms.options.opendata_resource.existance").to_json %>);
   <% end %>
 <% end %>
 

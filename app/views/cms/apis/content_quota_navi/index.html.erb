@@ -16,7 +16,7 @@ $('div.over-threshold').each(function() {
 });
 if (text.length) {
   text.unshift('');
-  text.unshift('<%= t('cms.notices.over_content_quota') %>');
+  text.unshift(<%== t('cms.notices.over_content_quota').to_json %>);
   alert(text.join("\n"));
   sessionStorage.setItem("ss_quota_checked_site_<%= @cur_site.id %>", Date.now());
 } else {

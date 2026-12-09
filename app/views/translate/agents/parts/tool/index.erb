@@ -13,8 +13,8 @@
   body.sub!('class="translate"', 'class="notranslate"')
 %>
 <%= jquery do %>
-SS_Translate.siteUrl = "<%= @cur_site.url %>";
-SS_Translate.translateUrl = "<%= @cur_site.translate_url %>";
+SS_Translate.siteUrl = <%== @cur_site.url.to_json %>;
+SS_Translate.translateUrl = <%== @cur_site.translate_url.to_json %>;
 $("#<%= id %>").on("change", function () {
   var target = $(this).val();
   if (target) {

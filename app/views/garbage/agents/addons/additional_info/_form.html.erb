@@ -19,7 +19,7 @@
     dt = dd.prev("dt");
     if ($(".mod-facility-additional-info dt").length > 2) {
       if (dt.find("input").val() !== "" || dd.find("textarea").val() !== "") {
-        if (confirm('<%= t("facility.button.del_info_confirm") %>')) {
+        if (confirm(<%== t("facility.button.del_info_confirm").to_json %>)) {
           dt.remove();
           dd.remove();
         }
@@ -29,7 +29,7 @@
       }
     } else {
       if (dt.find("input").val() !== "" || dd.find("textarea").val() !== "") {
-        if (confirm('<%= t("facility.button.del_info_confirm") %>')) {
+        if (confirm(<%== t("facility.button.del_info_confirm").to_json %>)) {
           dt.find("input").val("");
           dd.find("textarea").val("");
         }

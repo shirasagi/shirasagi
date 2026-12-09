@@ -57,7 +57,7 @@
 <%= jquery do %>
 Gws_Presence_User.render();
 Gws_Presence_User_Reload.render({
-  "url": '<%= @table_url %>',
+  "url": <%== @table_url.to_json %>,
   "paginate_params": <%== @paginate_params.to_json %>,
   "page": <%= params[:page].to_i %>
 });

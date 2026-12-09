@@ -9,7 +9,7 @@ window.colorbox_onComplete = function() {
   var canvas = $("#<%= selector %>")[0];
   var opts = { zoom: 20 };
   var map = new Openlayers_Map(canvas, opts);
-  map.loadLayer("<%= file.full_url %>", ol.format.KML);
+  map.loadLayer(<%== file.full_url.to_json %>, ol.format.KML);
   return false;
 };
 </script>

@@ -1,6 +1,6 @@
 <%= code_editor "##{addon[:id]} .html", mode: :html %>
 <%= jquery do %>
-  var $addon = $("<%= "##{addon[:id]}" %>");
+  var $addon = $(<%== "##{addon[:id]}".to_json %>);
   var changeLoopFormat = function() {
   var format = $addon.find("select[name='item[loop_format]']").val();
     if (format === "liquid") {

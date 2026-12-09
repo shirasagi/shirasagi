@@ -1,6 +1,6 @@
 <%= jquery do %>
   var navi = new Gws_Category_Navi('.gws-category-navi');
-  navi.setBaseUrl('<%= url_for(category: 'ID') %>');
+  navi.setBaseUrl(<%== url_for(category: 'ID').to_json %>);
   navi.render(<%== @categories.to_json(only: %i(_id name), methods: :trailing_name) %>);
 <% end %>
 

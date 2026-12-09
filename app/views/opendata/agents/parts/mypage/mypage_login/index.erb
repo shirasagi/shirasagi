@@ -1,7 +1,7 @@
 <% if @cur_member %>
 <%= jquery do %>
   $.ajax({
-    url: "<%= mypage_path %>notice/show.html",
+    url: <%== "#{mypage_path}notice/show.html".to_json %>,
     success: function (data) {
       $("#my-notice").html(data);
     }

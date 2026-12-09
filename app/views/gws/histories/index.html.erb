@@ -74,7 +74,7 @@
     }
     ymd = ymd.format("YYYYMMDD");
 
-    var url = '<%= gws_daily_histories_path(ymd: ':ymd') %>';
+    var url = <%== gws_daily_histories_path(ymd: ':ymd').to_json %>;
     url = url.replace(':ymd', ymd);
 
     setTimeout(function() {

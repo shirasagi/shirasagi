@@ -1,4 +1,4 @@
-<%= jquery do %> Event_Calendar.render("<%= raw @render_url %>"); <% end %>
+<%= jquery do %> Event_Calendar.render(<%== @render_url.to_json %>); <% end %>
 
 <div class="event-calendar">
   <nav class="calendar-nav" aria-label="<%= t("event.prev_next_navi") %>">
