@@ -13,6 +13,8 @@ class Sns::Login::EnvironmentController < ApplicationController
   def set_item
     @item ||= @model.find_by(filename: params[:id])
     raise "404" if @item.blank?
+    # 無効にした設定では、ログインさせない（ログイン画面に表示されない設定の URL を直接開いた場合も含む）
+    raise "404" if @item.state != "enabled"
   end
 
   public
