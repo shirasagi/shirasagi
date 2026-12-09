@@ -60,7 +60,7 @@ describe "chorg_revisions", type: :feature, dbscope: :example do
           click_button I18n.t('ss.buttons.save')
         end
 
-        expect(status_code).to eq 200
+        expect(status_code).to eq 422
         expect(page).to have_selector("div#errorExplanation")
         expect(Chorg::Revision.count).to be > 0
       end

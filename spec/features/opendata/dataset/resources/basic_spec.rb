@@ -184,7 +184,7 @@ describe "opendata_dataset_resources", type: :feature, dbscope: :example do
             attach_file "item[in_tsv]", resource_tsv_path
             click_button I18n.t('ss.buttons.save')
           end
-          expect(status_code).to eq 200
+          expect(status_code).to eq 422
           expect(current_path).to eq index_path
           within "div#errorExplanation" do
             expect(page).to have_content("登録内容を確認してください。")

@@ -88,10 +88,11 @@ class Opendata::Dataset::Csv2rdfSettingsController < ApplicationController
       respond_to do |format|
         format.html do
           if opts.key?(:file)
-            render(template: opts[:file])
+            render_opts = { template: opts[:file] }
           else
-            render
+            render_opts = SS::EMPTY_HASH
           end
+          render status: :unprocessable_content, **render_opts
         end
         format.json { render json: @item.errors.full_messages, status: :unprocessable_content }
       end
@@ -106,7 +107,7 @@ class Opendata::Dataset::Csv2rdfSettingsController < ApplicationController
       end
     else
       respond_to do |format|
-        format.html { render }
+        format.html { render status: :unprocessable_content }
         format.json { render json: @item.errors.full_messages, status: :unprocessable_content }
       end
     end

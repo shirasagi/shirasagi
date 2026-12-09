@@ -176,7 +176,7 @@ module Job::LogsFilter
       end
     else
       respond_to do |format|
-        format.html { render template: "delete" }
+        format.html { render template: "delete", status: :unprocessable_content }
         format.json { render json: :error, status: :unprocessable_content }
       end
     end

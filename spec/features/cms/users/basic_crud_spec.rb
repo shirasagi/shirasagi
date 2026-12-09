@@ -217,7 +217,7 @@ describe "cms_users", type: :feature, dbscope: :example do
           click_button I18n.t('ss.buttons.import')
         end
         wait_for_notice "グループ「A/B/C」が見つかりません。"
-        expect(status_code).to eq 200
+        expect(status_code).to eq 422
         expect(current_path).to eq import_path
         expect(page).to have_selector('#errorExplanation ul li', count: 9)
       end
