@@ -52,7 +52,8 @@ Rails.application.routes.draw do
     resources :holidays, concerns: [:plans, :deletion, :export, :import]
     resources :comments, path: ':plan_id/comments', only: [:create, :edit, :update, :destroy], concerns: :deletion
     resource :attendance, path: ':plan_id/:user_id/attendance', only: [:edit, :update]
-    resource :approval, path: ':plan_id/:user_id/approval', only: [:edit, :update]
+    resource :approval, path: ':plan_id/approval', only: [:edit, :update]
+    resource :facility_approval, path: ':plan_id/:facility_id/approval', only: [:edit, :update]
 
     namespace 'todo' do
       get '/' => redirect { |p, req| "#{req.path}/-/readables" }, as: :main
