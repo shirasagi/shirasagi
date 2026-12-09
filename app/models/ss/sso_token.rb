@@ -7,8 +7,13 @@ class SS::SSOToken
   # SAML の AuthnRequest の ID。consume で InResponseTo と照合する
   field :saml_request_id, type: String
   # トークンを発行したブラウザに保存した秘密値（Cookie）の SHA-256 ダイジェスト。
-  # consume で照合し、別のブラウザで発行されたトークン（RelayState）を使えないようにする
+  # SAML のログインの完了時（finish）に照合し、別のブラウザで発行されたトークン（RelayState）を使えないようにする
   field :browser_binding_digest, type: String
+  # SAML の consume で応答の検証に成功し、ログインの完了（finish）を待っている状態のトークンが持つ値。
+  #   saml_relay_state: init で発行したトークン（RelayState）。ブラウザの Cookie を探すのに使う
+  #   saml_user_id: 応答で認証された利用者の ID
+  field :saml_relay_state, type: String
+  field :saml_user_id, type: Integer
 
   validates :token, presence: true, uniqueness: true
 

@@ -10,12 +10,16 @@ class Sns::Login::SamlController < ApplicationController
 
   # RelayState（SSOToken）を、init を実行したブラウザに紐付けるための Cookie。
   #
-  # init でトークンごとに秘密値を Cookie に保存し、そのダイジェストをトークンに記録する。consume では Cookie の秘密値と照合し、
-  # 別のブラウザで発行されたトークンを使った応答（ログイン CSRF や、盗んだ応答の別ブラウザからの送信）を拒否する。
+  # init でトークンごとに秘密値を Cookie に保存し、そのダイジェストをトークンに記録する。
+  # ログインは次の 2 段階で完了させ、2 段階目で Cookie の秘密値を照合する。
   #
-  # IdP からの応答はクロスサイトの POST で届くため、SameSite=Lax の Cookie（セッションなど）は送られてこない。
-  # そのため https では SameSite=None; Secure を付ける。http では SameSite=None が使えない（Secure が必須）ため、
-  # SameSite 属性を付けない（ブラウザの既定の動作に従う）。
+  #   1. POST consume: IdP からのクロスサイトの POST。SAML の応答を検証し、ログインの完了を待つトークンを作って、
+  #      GET finish へリダイレクトする。クロスサイトの POST には SameSite=Lax の Cookie が付かないため、ここでは照合しない。
+  #   2. GET finish: トップレベルの GET 遷移なので、クロスサイトから始まった遷移でも SameSite=Lax の Cookie が付く。
+  #      ここで Cookie を照合し、一致した場合だけログインさせる。
+  #
+  # これにより、別のブラウザで発行されたトークンを使った応答（ログイン CSRF や、盗んだ応答の別ブラウザからの送信）を拒否する。
+  # Cookie には SameSite=None が要らないため、http でも https でも、IdP での認証にかかる時間によらず動作する。
   BROWSER_BINDING_COOKIE_PREFIX = "_ss_saml_".freeze
 
   private
@@ -75,8 +79,8 @@ class Sns::Login::SamlController < ApplicationController
     false
   end
 
-  def browser_binding_cookie_name(sso_token)
-    "#{BROWSER_BINDING_COOKIE_PREFIX}#{sso_token.token}"
+  def browser_binding_cookie_name(relay_state)
+    "#{BROWSER_BINDING_COOKIE_PREFIX}#{relay_state}"
   end
 
   def browser_binding_cookie_path
@@ -84,27 +88,24 @@ class Sns::Login::SamlController < ApplicationController
   end
 
   def browser_binding_cookie_options
-    options = { path: browser_binding_cookie_path, httponly: true }
-    if request.ssl?
-      options[:secure] = true
-      options[:same_site] = :none
-    else
-      options[:same_site] = nil
-    end
+    # SameSite=Strict の Cookie は、クロスサイトから始まった遷移（IdP からの POST とそのリダイレクト）では送られないため、
+    # 設定によらず Lax にする。
+    options = { path: browser_binding_cookie_path, httponly: true, same_site: :lax }
+    options[:secure] = true if request.ssl? || SS.config.ss.session["secure"]
     options
   end
 
   def bind_browser(sso_token, secret)
-    cookies[browser_binding_cookie_name(sso_token)] = browser_binding_cookie_options.merge(
+    cookies[browser_binding_cookie_name(sso_token.token)] = browser_binding_cookie_options.merge(
       value: secret, expires: Sys::Auth::Base::READY_STATE_EXPIRES_IN.seconds.from_now)
   end
 
   # Cookie の秘密値がトークンと一致するかを返す。Cookie は 1 回しか使わないので、照合後に削除する。
-  def browser_bound?(sso_token)
-    name = browser_binding_cookie_name(sso_token)
+  def browser_bound?(pending_token)
+    name = browser_binding_cookie_name(pending_token.saml_relay_state)
     secret = cookies[name]
     cookies.delete(name, browser_binding_cookie_options)
-    sso_token.browser_binding_match?(secret)
+    pending_token.browser_binding_match?(secret)
   end
 
   def authorize_failure
@@ -161,12 +162,6 @@ class Sns::Login::SamlController < ApplicationController
     raise "404" unless sso_token.available?
     # AuthnRequest の ID が記録されていないトークン（SP が発行した要求に対応しない応答）は受け付けない
     raise "404" if sso_token.saml_request_id.blank?
-    # init を実行したブラウザ以外から送られた応答（ログイン CSRF など）は受け付けない
-    unless browser_bound?(sso_token)
-      Rails.logger.warn("SAMLResponse was posted from a browser other than the one that initiated the login") rescue nil
-      render_login nil, nil
-      return
-    end
 
     # InResponseTo が、このトークンを発行した AuthnRequest の ID と一致する応答だけを受け付ける。
     # 外側の Response だけでなく、署名で保護された Assertion の SubjectConfirmationData の InResponseTo も照合する。
@@ -189,10 +184,42 @@ class Sns::Login::SamlController < ApplicationController
       return
     end
 
+    # ここではまだログインさせない。init を実行したブラウザかどうかを finish で照合してからログインさせる。
+    pending_token = SS::SSOToken.create_token!(
+      ref: sso_token.ref, login_path: sso_token.login_path, browser_binding_digest: sso_token.browser_binding_digest,
+      saml_relay_state: sso_token.token, saml_user_id: user.id)
+    redirect_to sns_login_saml_finish_path(id: @item.filename, handle: pending_token.token), status: :see_other
+  end
+
+  def finish
+    handle = params[:handle].to_s
+    raise "404" if handle.blank?
+
+    # 取得と削除を不可分に行い、同じ handle を使い回せないようにする。
+    # consume で応答の検証に成功したトークン（saml_user_id を持つもの）だけを対象にする。
+    pending_token = SS::SSOToken.where(token: handle, :saml_user_id.exists => true).find_one_and_delete
+    raise "404" if pending_token.blank?
+    raise "404" unless pending_token.available?
+
+    # init を実行したブラウザ以外での完了（ログイン CSRF など）は受け付けない
+    unless browser_bound?(pending_token)
+      Rails.logger.warn("SAML login was completed in a browser other than the one that initiated the login") rescue nil
+      render_login nil, nil
+      return
+    end
+
+    # consume から finish までの間に、利用者が無効化・ロックされた場合を考慮して、もう一度確認する
+    user = SS::User.where(id: pending_token.saml_user_id).and_enabled.and_unlocked.first
+    if user.blank?
+      Rails.logger.info("#{pending_token.saml_user_id}: user not found")
+      render_login nil, nil
+      return
+    end
+
     # "ref" is a path to redirect after user is successfully logged in
-    params[:ref] = sso_token.ref
+    params[:ref] = pending_token.ref
     # "login_path" is a path to redirect after user is logged out
-    render_login user, nil, session: true, login_path: sso_token.login_path || sns_login_path
+    render_login user, nil, session: true, login_path: pending_token.login_path || sns_login_path
   end
 
   def metadata

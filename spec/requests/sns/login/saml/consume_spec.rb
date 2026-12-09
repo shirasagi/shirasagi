@@ -33,6 +33,9 @@ describe "sns/login/saml#consume", type: :request, dbscope: :example, keycloak: 
       saml = keycloak_saml_post_form(saml_init, user.email)
 
       post URI(saml[:action]).path, params: saml[:params]
+      expect(response.status).to eq 303
+      # ログインは、リダイレクト先の finish（init を実行したブラウザかどうかを照合する）で完了する
+      follow_redirect!
       expect(response.status).to eq 302
       expect(logged_in?).to be_truthy
     end
@@ -42,7 +45,7 @@ describe "sns/login/saml#consume", type: :request, dbscope: :example, keycloak: 
     it do
       saml = keycloak_saml_post_form(saml_init, user.email)
       post URI(saml[:action]).path, params: saml[:params]
-      expect(response.status).to eq 302
+      expect(response.status).to eq 303
 
       # 攻撃者がアサーションと RelayState を盗んで、別のブラウザ（セッション）から送ったとする
       reset!

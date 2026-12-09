@@ -17,6 +17,8 @@ describe "sns/login/saml#consume", type: :request, dbscope: :example do
     it do
       state, request_id = saml_init
       post_consume(valid_response(request_id), state)
+      expect(response.status).to eq 303
+      follow_redirect!
       expect(response.status).to eq 302
       expect(logged_in?).to be_truthy
     end
