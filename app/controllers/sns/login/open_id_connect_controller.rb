@@ -180,7 +180,9 @@ class Sns::Login::OpenIdConnectController < ApplicationController
         id_token: id_token.to_s,
         state: params[:state]
       }
-      redirect_to "#{redirect_uri}?#{resp.to_query}"
+      # response_mode に fragment を指定された場合は、多くの IdP と同じようにフラグメントで返す
+      separator = params[:response_mode] == "fragment" ? "#" : "?"
+      redirect_to "#{redirect_uri}#{separator}#{resp.to_query}"
     end
 
     cattr_accessor :last_nonce

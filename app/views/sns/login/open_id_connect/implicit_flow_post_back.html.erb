@@ -15,14 +15,32 @@
 <% end %>
 
 <%= jquery do %>
+  // IdP がフラグメント（# 以降）で返した値を、フォームに設定してコールバックへ POST する。
+  // フラグメントは誰でも自由に組み立てられる（このページへのリンクを踏ませるだけでよい）ため、
+  // HTML 文字列を組み立てずに要素の値として設定し、コールバックが受け付ける項目だけを送る。
+  var allowedKeys = ["id_token", "state", "error", "error_description"];
+  var form = document.querySelector("form.sso");
   var fragment = location.hash.substring(1);
   var regex = /([^&=]+)=([^&]*)/g, m;
   while (m = regex.exec(fragment)) {
-    key = decodeURIComponent(m[1]);
-    value = decodeURIComponent(m[2]);
-    $("form.sso").append('<input type="hidden" name="' + key + '" value="' + value + '" />')
+    var key, value;
+    try {
+      key = decodeURIComponent(m[1]);
+      value = decodeURIComponent(m[2]);
+    } catch (e) {
+      continue;
+    }
+    if (allowedKeys.indexOf(key) < 0) {
+      continue;
+    }
+
+    var input = document.createElement("input");
+    input.type = "hidden";
+    input.name = key;
+    input.value = value;
+    form.appendChild(input);
   }
-  $("form.sso")[0].requestSubmit();
+  form.requestSubmit();
 <% end %>
 
 </body>
