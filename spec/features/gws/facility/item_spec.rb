@@ -72,7 +72,7 @@ describe "facility_item", type: :feature, dbscope: :example do
           attach_file "item[in_file]", "#{Rails.root}/spec/fixtures/gws/facility/gws_items_2.csv"
           click_button I18n.t('ss.links.import')
         end
-        expect(status_code).to eq 200
+        expect(status_code).to eq 422
         expect(current_path).to eq import_path
         wait_for_notice I18n.t("ss.notice.saved")
         items = Gws::Facility::Item.site(site)

@@ -103,7 +103,7 @@ describe "gws_schedule_holidays", type: :feature, dbscope: :example do
           attach_file "item[in_file]", "#{Rails.root}/spec/fixtures/gws/schedule/gws_holidays_2.csv"
           click_button I18n.t('ss.links.import')
         end
-        expect(page).to have_http_status(200)
+        expect(page).to have_http_status(422)
         holidays = Gws::Schedule::Holiday.site(site)
         valid_holiday = Gws::Schedule::Holiday.site(site).where(name: "valid").first
         expect(holidays.size).to eq 1
