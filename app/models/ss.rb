@@ -152,7 +152,11 @@ module SS
 
   def path_and_query(url)
     return if url.blank?
-    ::Addressable::URI.parse(url).request_uri
+
+    ret = ::Addressable::URI.parse(url).request_uri
+    return if ret.blank?
+
+    ret.sub(%r{\A[/\\]*}, "/")
   end
 
   def log_error(error, logger: nil, severity: ::Logger::ERROR, recursive: false)

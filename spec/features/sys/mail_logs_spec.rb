@@ -28,6 +28,12 @@ describe "sys_mail_logs", type: :feature, dbscope: :example, js: true do
     context "with utf-8 mail" do
       let(:item) { create :sys_mail_log_utf8 }
 
+      it "#index" do
+        item
+        visit index_path
+        expect(page).to have_link(item.subject)
+      end
+
       it "#show" do
         visit show_path
         expect(current_path).not_to eq sns_login_path
