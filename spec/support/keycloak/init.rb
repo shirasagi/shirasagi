@@ -108,10 +108,10 @@ module SS::KeycloakSupport
     # already stopped
     return if container.blank?
 
+    container.stop rescue nil
+    container.delete(force: true)
     self.docker_container = nil
     self.docker_port = nil
-    container.stop
-    container.delete(force: true)
     puts "container '#{container.id[0, 12]}' is deleted"
   end
 
