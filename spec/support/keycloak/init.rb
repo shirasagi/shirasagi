@@ -82,9 +82,9 @@ module SS::KeycloakSupport
       ),
       'HostConfig' => { 'PortBindings' => { '8080/tcp' => [{ 'HostPort' => port.to_s }] } }
     )
-    container.start
     self.docker_container = container
     self.docker_port = port
+    container.start
 
     Timeout.timeout(180) do
       loop do
