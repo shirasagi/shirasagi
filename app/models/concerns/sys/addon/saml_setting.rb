@@ -27,15 +27,18 @@ module Sys::Addon
       field :x509_cert, type: String
       field :force_authn_state, type: String
       field :authn_context, type: String
+      field :want_assertions_signed_state, type: String
       attr_accessor :in_metadata, :in_x509_cert
 
       permit_params :entity_id, :name_id_format, :sso_url, :slo_url, :x509_cert, :force_authn_state, :authn_context
+      permit_params :want_assertions_signed_state
       permit_params :in_metadata, :in_x509_cert
       before_validation :load_metadata, if: ->{ in_metadata }
       before_validation :set_x509_cert, if: ->{ in_x509_cert }
       validates :sso_url, presence: true
       validates :x509_cert, presence: true
       validates :force_authn_state, inclusion: { in: %w(disabled enabled), allow_blank: true }
+      validates :want_assertions_signed_state, inclusion: { in: %w(disabled enabled), allow_blank: true }
       validates :authn_context, inclusion: { in: AUTHN_CONTEXT_MAP.keys, allow_blank: true }
       validate :validate_x509_cert
     end
@@ -54,6 +57,10 @@ module Sys::Addon
       %w(disabled enabled).map { |v| [ I18n.t("sys.options.force_authn_state.#{v}"), v ] }
     end
 
+    def want_assertions_signed_state_options
+      %w(enabled disabled).map { |v| [ I18n.t(v, scope: "sys.options.want_assertions_signed_state"), v ] }
+    end
+
     def authn_context_options
       AUTHN_CONTEXT_MAP.keys.map { |v| [ I18n.t("sys.options.authn_context.#{v}"), v ] }
     end
@@ -70,6 +77,10 @@ module Sys::Addon
 
     def force_authn?
       force_authn_state == "enabled"
+    end
+
+    def want_assertions_signed?
+      want_assertions_signed_state.blank? || want_assertions_signed_state == "enabled"
     end
 
     private
