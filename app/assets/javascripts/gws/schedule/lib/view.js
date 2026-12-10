@@ -8,8 +8,8 @@ SS.ready(function() {
     if (cal.length === 0) {
       cal = $('#calendar');
     }
-    if (cal.get(0).calendar) {
-      return cal;
+    if (cal.get(0)?.calendar) {
+      return cal.get(0).calendar;
     }
     return null;
   };

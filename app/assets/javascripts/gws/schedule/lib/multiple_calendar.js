@@ -153,8 +153,28 @@ SS.ready(function() {
       datesSet: function(info) {
         var container = document.querySelector('.calendar-multiple-container')
         container.dataset.viewType = info.view.type;
+        Gws_Schedule_Multiple_Calendar.setTopScrollbar(container);
       },
     };
+  };
+
+  Gws_Schedule_Multiple_Calendar.setTopScrollbar = function (container) {
+    const $container = $(container);
+    const $scrollbar = $(
+      '<div class="calendar-multiple-top-scrollbar">' +
+        '<div class="calendar-multiple-top-scrollbar__inner"></div>' +
+      '</div>'
+    );
+
+    if (!container.topScrollbar) {
+      $scrollbar.insertBefore($container);
+      container.topScrollbar = 1;
+    }
+
+    // スクロール幅を合わせる、上部→下部、下部→上部
+    $scrollbar.find('.calendar-multiple-top-scrollbar__inner').width(container.scrollWidth);
+    $scrollbar.on('scroll', () => $container.scrollLeft($scrollbar.scrollLeft()));
+    $container.on('scroll', () => $scrollbar.scrollLeft($container.scrollLeft()));
   };
 
   Gws_Schedule_Multiple_Calendar.contentParams = function (selector, _opts) {
