@@ -1,20 +1,14 @@
 class Sys::Db::DocsController < ApplicationController
   include Sys::BaseFilter
   include Sys::CrudFilter
+  include Sys::DbFilter
 
   menu_view nil
-  helper_method :db, :coll
+  helper_method :coll
 
   before_action :set_search, only: :index
 
   private
-
-  def db
-    @db ||= begin
-      raise "404" unless SS::User.allowed?(:edit, @cur_user)
-      Mongoid.default_client
-    end
-  end
 
   def coll
     @coll ||= db[params[:coll]]
@@ -45,7 +39,23 @@ class Sys::Db::DocsController < ApplicationController
     filter = YAML.safe_load(source)
     raise ArgumentError, "filter must be a hash" unless filter.is_a?(Hash)
 
-    BSON::ExtJSON.parse_obj(filter, mode: :bson)
+    filter = BSON::ExtJSON.parse_obj(filter, mode: :bson)
+    validate_filter_operators!(filter)
+    filter
+  end
+
+  def validate_filter_operators!(value)
+    case value
+    when Hash
+      value.each do |key, child|
+        if Sys::DbFilter::PROHIBITED_OPERATORS.include?(key.to_s)
+          raise ArgumentError, t("sys.db_tool_prohibited_operator", operator: key)
+        end
+        validate_filter_operators!(child)
+      end
+    when Array
+      value.each { |child| validate_filter_operators!(child) }
+    end
   end
 
   public
@@ -65,16 +75,22 @@ class Sys::Db::DocsController < ApplicationController
       end
     end
 
-    @items = coll.find(filter, limit: limit, skip: offset)
-    total_count = @items.count
-    @items = Kaminari.paginate_array(@items.to_a, limit: limit, offset: offset, total_count: total_count)
+    begin
+      @items = coll.find(filter, limit: limit, skip: offset, max_time_ms: Sys::DbFilter::MAX_TIME_MS)
+      total_count = @items.count
+      @items = Kaminari.paginate_array(@items.to_a, limit: limit, offset: offset, total_count: total_count)
+    rescue Mongo::Error::OperationFailure => e
+      @filter_error = e.message
+      render
+      return
+    end
 
     @fields = []
     @items.each { |item| @fields |= item.keys }
   end
 
   def show
-    raise "403" unless SS::User.allowed?(:edit, @cur_user)
+    render
   end
 
   def new

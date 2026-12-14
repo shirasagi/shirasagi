@@ -90,6 +90,14 @@ production: &production
   notice:
     timeout_delay: 3600
 
+  # DB ツール（/.sys/db）
+  # データベースの全コレクションを閲覧できるため、既定では無効にしている。
+  # 有効にするには config/ss.yml で disable: false を設定し、
+  # 利用者のシステムロールに「DBツールの利用」権限を付与する。
+  # 利用する場合は nginx などで接続元 IP アドレスを制限することを推奨する。
+  db_tool:
+    disable: true
+
 test:
   <<: *production
   disable: false

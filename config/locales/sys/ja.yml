@@ -23,6 +23,7 @@ ja:
     group: グループ
     diag: 診断
     db_tool: DBツール
+    db_tool_prohibited_operator: "%{operator} 演算子は使用できません。"
     role: 権限/ロール
     menu_settings: メニュー設定
     password_policy: パスワードポリシー
@@ -116,6 +117,7 @@ ja:
     edit_sys_roles: 権限/ロールの管理
     edit_sys_settings: システム設定の管理
     edit_sys_mail_logs: メールログの管理
+    use_sys_db_tool: DBツールの利用
     use_cms: CMSの利用
     use_gws: GWSの利用
     use_webmail: メールの利用
