@@ -38,6 +38,7 @@ describe "sys/auth/saml", type: :feature, dbscope: :example do
         expect(SS::Crypto.decrypt(item.x509_cert)).not_to be_nil
         expect(item.force_authn_state).to eq force_authn_state
         expect(item.authn_context).to eq authn_context
+        expect(item.want_assertions_signed_state).to eq "enabled"
       end
     end
   end

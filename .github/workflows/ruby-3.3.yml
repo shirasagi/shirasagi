@@ -60,6 +60,8 @@ jobs:
           mongodb-version: 7.0
       - name: Prepare Ldap
         run: docker pull osixia/openldap
+      - name: Prepare Keycloak
+        run: docker pull quay.io/keycloak/keycloak:26.4
       - name: Prepare Shirasagi Mail
         run: |
           docker pull ghcr.io/shirasagi/mail:latest

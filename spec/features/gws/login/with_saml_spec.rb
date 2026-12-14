@@ -1,34 +1,25 @@
 require 'spec_helper'
 
-describe "gws_login", type: :feature, dbscope: :example, js: true do
+describe "gws_login", type: :feature, dbscope: :example, js: true, keycloak: true do
   let!(:site) { gws_site }
   let(:name) { unique_id }
   let(:filename) { unique_id }
-  let(:metadata_file) { "#{Rails.root}/spec/fixtures/sys/auth/metadata-1.xml" }
+  # シラサギへアクセスする URL のオリジン。SP の entity ID（Keycloak のクライアント ID）に含まれる
+  let(:host) { "http://127.0.0.1:#{Capybara.current_session.server.port}" }
+  let(:realm) do
+    create_keycloak_realm(usernames: [user.email], issuers: keycloak_sp_issuers(filename, host: host))
+  end
 
   before do
-    Fs::UploadedFile.create_from_file(metadata_file, basename: "spec") do |file|
-      saml = Sys::Auth::Saml.new
-      saml.name = name
-      saml.filename = filename
-      saml.in_metadata = file
-      saml.force_authn_state = "enabled"
-      saml.save!
-    end
-
-    # saml.sso_url = "#{site.url}/samling/samling.html"
-    # saml.slo_url = "#{site.url}/samling/samling.html"
-    # saml.save!
+    create_keycloak_saml_auth(realm: realm, name: name, filename: filename, force_authn_state: "enabled")
 
     presence = user.user_presence(site)
     presence.sync_available_state = "enabled"
     presence.sync_unavailable_state = "enabled"
     presence.save!
 
-    # SAML Mock Server(https) からシラサギ (http) へ post する際、Chrome v110 からセキュリティエラーが発生するようになった。
-    # セキュリティエラーを防ぐため、明示的にシラサギ URL を http://0.0.0.0 ではなく http://127.0.0.1 へ変更する
     @save_app_host = Capybara.app_host
-    Capybara.app_host = "http://127.0.0.1:#{Capybara.current_session.server.port}"
+    Capybara.app_host = host
   end
 
   after do
@@ -41,17 +32,8 @@ describe "gws_login", type: :feature, dbscope: :example, js: true do
         visit gws_login_path(site: site)
         click_on name
 
-        #
-        # blow form is outside of SHIRASAGI. it's sampling (https://capriza.github.io/samling/samling.html)
-        #
-        within "form#samlProps" do
-          fill_in "nameIdentifier", with: user.email
-          click_on "Next"
-        end
-
-        within "form#samlResponseForm" do
-          click_on "Post Response!"
-        end
+        # below form is outside of SHIRASAGI. it's Keycloak
+        keycloak_login(user.email)
 
         #
         # Now back to SHIRASAGI

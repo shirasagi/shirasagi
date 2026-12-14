@@ -61,6 +61,9 @@ en:
       force_authn_state:
         enabled: Require
         disabled: Do not require
+      want_assertions_signed_state:
+        enabled: Require
+        disabled: Do not require
       authn_context:
         password_protected_transport: "User name and Password"
         windows: "Integrated Windows Authentication"
@@ -161,6 +164,7 @@ en:
         identifier: Identifier
         metadata: Metadata
         force_authn_state: Reauthentication
+        want_assertions_signed_state: Assertion Signature
         authn_context: Authentication method
       sys/addon/open_id_connect_setting:
         client_id: Client ID
@@ -317,6 +321,11 @@ en:
         - Select whether to require reauthentication.
         - If “Require” is selected, IdP always authenticates the user.
         - If “Do not require” is selected, IdP responds with identity information from the session if it exists, and authenticates the user if a session does not exist.
+      want_assertions_signed_state:
+        - Select whether the Assertion itself in the IdP response must be signed.
+        - If “Require” is selected, responses where only the whole Response is signed and the Assertion is not are rejected. The IdP must be configured to sign assertions.
+        - If “Do not require” is selected, responses are accepted when either the Response or the Assertion is signed.
+        - “Require” is recommended for better security.
       authn_context:
         - Select Authentication method of IdP
         - "User name and Password: Authenticate with username and password. This is the default authentication method."

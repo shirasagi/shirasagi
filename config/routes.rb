@@ -76,6 +76,7 @@ Rails.application.routes.draw do
       # SAML SSO
       get  "saml/:id/init" => "saml#init", as: :saml
       post "saml/:id/consume" => "saml#consume"
+      get  "saml/:id/finish" => "saml#finish", as: :saml_finish
       get  "saml/:id/metadata" => "saml#metadata", as: :saml_metadata
 
       # OpenID Connect SSO
