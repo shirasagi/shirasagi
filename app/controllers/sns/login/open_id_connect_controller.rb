@@ -6,6 +6,9 @@ class Sns::Login::OpenIdConnectController < ApplicationController
 
   skip_before_action :logged_in?
   before_action :set_item
+  # 無効にした設定では、ログインを開始・完了させない（ログイン画面に表示されない設定の URL を直接開いた場合も含む）。
+  # テスト用の IdP のモック（implicit など）は対象外とする。
+  before_action :check_enabled, only: %i[init callback]
 
   model Sys::Auth::OpenIdConnect
 
@@ -16,6 +19,10 @@ class Sns::Login::OpenIdConnectController < ApplicationController
 
   def set_item
     @item ||= @model.find_by(filename: params[:id])
+  end
+
+  def check_enabled
+    raise "404" if @item.state != "enabled"
   end
 
   def nonce
