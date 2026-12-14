@@ -18,7 +18,8 @@ class Sns::Login::OpenIdConnectController < ApplicationController
   private
 
   def set_item
-    @item ||= @model.find_by(filename: params[:id])
+    return @item if instance_variable_defined?(:@item)
+    @item = @model.find_by(filename: params[:id])
   end
 
   def check_enabled
@@ -59,7 +60,10 @@ class Sns::Login::OpenIdConnectController < ApplicationController
       end
       login_path = login_path.to_s if login_path.present?
 
-      sso_token = SS::SSOToken.create_token!(ref: ref, login_path: login_path)
+      # state を、この設定（@item）と、init を実行したブラウザ（セッションに保存した nonce）に紐付ける
+      sso_token = SS::SSOToken.create_token!(
+        ref: ref, login_path: login_path, auth_setting: @item,
+        browser_binding_digest: SS::SSOToken.digest_browser_binding(nonce))
       sso_token.token
     end
   end
@@ -71,28 +75,65 @@ class Sns::Login::OpenIdConnectController < ApplicationController
     SS::SSOToken.where(token: state.to_s).find_one_and_delete
   end
 
+  # トークンが、この設定（@item）で発行されたものかを返す。
+  # 無効にした設定や別の設定の init で発行された state を、この設定のコールバックで受け付けないようにする。
+  def issued_by_item?(sso_token)
+    sso_token.auth_setting_type == @item.class.name && sso_token.auth_setting_id == @item.id
+  end
+
+  # state が、init を実行したブラウザで使われたかを返す。
+  # init でセッションに保存した nonce のダイジェストをトークンに記録しているので、セッションの nonce と照合する。
+  # 別のブラウザで発行された state を使ったコールバック（ログイン CSRF など）を、IdP へのトークン要求より前に拒否する。
+  def browser_bound?(sso_token, session_nonce)
+    sso_token.browser_binding_match?(session_nonce)
+  end
+
+  # state に対応する SSO トークンを取得・削除し、この設定とこのブラウザで発行されたものであることを確認する。
+  # 確認できない場合は nil を返す（後続の検証で state の不一致として拒否される）。
+  def consume_and_verify_sso_token(state, session_nonce)
+    sso_token = consume_sso_token(state)
+    return if sso_token.blank?
+
+    unless issued_by_item?(sso_token)
+      Rails.logger.warn { "OpenID Connect state was issued by another setting" } rescue nil
+      return
+    end
+    unless browser_bound?(sso_token, session_nonce)
+      Rails.logger.warn { "OpenID Connect state was used in a browser other than the one that initiated the login" } rescue nil
+      return
+    end
+
+    sso_token
+  end
+
   def authorization_code_flow_callback
     core_resp = params.permit(:state, :code, :error, :error_description)
     if core_resp[:error]
-      Rails.logger.warn("#{core_resp[:error]}:#{core_resp[:error_description]}")
+      Rails.logger.warn { "#{core_resp[:error]}:#{core_resp[:error_description]}" }
       raise "403"
     end
 
-    sso_token = consume_sso_token(core_resp[:state])
+    # nonce は 1 回しか使わないので、検証の成否によらずセッションから取り除く
+    session_nonce = session.delete('ss.sso.nonce')
+    sso_token = consume_and_verify_sso_token(core_resp[:state], session_nonce)
     auth_resp = core_resp.merge(
       cur_item: @item,
       redirect_uri: @item.redirect_uri(request.protocol, request.host_with_port),
       sso_token: sso_token)
     token_req = Sys::Auth::OpenIdConnect::TokenRequest.new(auth_resp)
     if token_req.invalid?
-      Rails.logger.warn(token_req.errors.full_messages.join("\n"))
+      Rails.logger.warn { token_req.errors.full_messages.join("\n") }
       raise "403"
     end
 
     @resp = token_req.execute
-    @resp.session_nonce = session.delete('ss.sso.nonce')
+    if @resp.nil?
+      Rails.logger.warn { token_req.errors.full_messages.join("\n") }
+      raise "403"
+    end
+    @resp.session_nonce = session_nonce
     if @resp.invalid?
-      Rails.logger.warn(@resp.errors.full_messages.join("\n"))
+      Rails.logger.warn { @resp.errors.full_messages.join("\n") }
       raise "403"
     end
   end
@@ -100,7 +141,7 @@ class Sns::Login::OpenIdConnectController < ApplicationController
   def implicit_flow_callback
     core_resp = params.permit(:state, :id_token, :error, :error_description)
     if core_resp[:error]
-      Rails.logger.warn("#{core_resp[:error]}:#{core_resp[:error_description]}")
+      Rails.logger.warn { "#{core_resp[:error]}:#{core_resp[:error_description]}" }
       raise "403"
     end
 
@@ -109,14 +150,16 @@ class Sns::Login::OpenIdConnectController < ApplicationController
       return
     end
 
-    sso_token = consume_sso_token(core_resp[:state])
+    # nonce は 1 回しか使わないので、検証の成否によらずセッションから取り除く
+    session_nonce = session.delete('ss.sso.nonce')
+    sso_token = consume_and_verify_sso_token(core_resp[:state], session_nonce)
     auth_resp = core_resp.merge(
       cur_item: @item,
       sso_token: sso_token,
-      session_nonce: session.delete('ss.sso.nonce'))
+      session_nonce: session_nonce)
     @resp = Sys::Auth::OpenIdConnect::ImplicitFlowResponse.new(auth_resp)
     unless @resp.valid?
-      Rails.logger.warn(@resp.errors.full_messages.join("\n"))
+      Rails.logger.warn { @resp.errors.full_messages.join("\n") }
       raise "403"
     end
   end
@@ -152,7 +195,7 @@ class Sns::Login::OpenIdConnectController < ApplicationController
 
     user = SS::User.uid_or_email(@resp.id).and_enabled.and_unlocked.first
     if user.blank?
-      Rails.logger.info("#{@resp.id}: user not found")
+      Rails.logger.info { "#{@resp.id}: user not found" }
       render_login nil, nil
       return
     end
