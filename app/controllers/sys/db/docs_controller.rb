@@ -77,7 +77,7 @@ class Sys::Db::DocsController < ApplicationController
 
     begin
       @items = coll.find(filter, limit: limit, skip: offset, max_time_ms: Sys::DbFilter::MAX_TIME_MS)
-      total_count = @items.count
+      total_count = @items.count(max_time_ms: Sys::DbFilter::MAX_TIME_MS)
       @items = Kaminari.paginate_array(@items.to_a, limit: limit, offset: offset, total_count: total_count)
     rescue Mongo::Error::OperationFailure => e
       @filter_error = e.message
