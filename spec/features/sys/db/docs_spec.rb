@@ -8,6 +8,8 @@ describe "sys_db_docs", type: :feature, dbscope: :example do
 
   before do
     @save_db_tool = SS.config.replace_value_at(:ss, :db_tool, { "disable" => false })
+    # use_sys_db_tool は起動時に DB ツールが有効な場合のみ登録されるため、テストでは明示的に付与する
+    sys_role.add_to_set(permissions: %w(use_sys_db_tool))
     login_sys_user
   end
 

@@ -35,7 +35,11 @@ describe "sys_db", type: :feature, dbscope: :example do
     end
 
     context "with auth" do
-      before { login_sys_user }
+      before do
+        # use_sys_db_tool は起動時に DB ツールが有効な場合のみ登録されるため、テストでは明示的に付与する
+        sys_role.add_to_set(permissions: %w(use_sys_db_tool))
+        login_sys_user
+      end
 
       it "#index" do
         visit index_path

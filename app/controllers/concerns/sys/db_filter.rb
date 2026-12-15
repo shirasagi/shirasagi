@@ -13,15 +13,10 @@ module Sys::DbFilter
     helper_method :db
   end
 
-  def self.db_tool_enabled?
-    config = SS.config.ss.db_tool
-    config.present? && !config["disable"]
-  end
-
   private
 
   def check_db_tool_enabled
-    raise "404" unless Sys::DbFilter.db_tool_enabled?
+    raise "404" unless Sys.db_tool_enabled?
   end
 
   def db
