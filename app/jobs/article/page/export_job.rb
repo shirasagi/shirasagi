@@ -3,6 +3,14 @@
 class Article::Page::ExportJob < Cms::ApplicationJob
   include SS::CsvExportBase
 
+  queue_as do
+    if SS::Lgwan.web?
+      :external
+    else
+      :default
+    end
+  end
+
   private
 
   def csv_encoding
