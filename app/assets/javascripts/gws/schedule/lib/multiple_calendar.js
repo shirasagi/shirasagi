@@ -153,23 +153,29 @@ SS.ready(function() {
         var container = document.querySelector('.calendar-multiple-container')
         container.dataset.viewType = info.view.type;
 
-        Gws_Schedule_Multiple_Calendar.removeTopScrollbar();
-        Gws_Schedule_Multiple_Calendar.setTopScrollbar();
+        Gws_Schedule_Multiple_Calendar.makeTopScrollbar();
+        Gws_Schedule_Multiple_Calendar.setTopScrollbar(info.view.type);
       },
     };
   };
 
-  Gws_Schedule_Multiple_Calendar.removeTopScrollbar = function () {
-    document.querySelector('.calendar-multiple-top-scrollbar')?.remove();
+  Gws_Schedule_Multiple_Calendar.setTopScrollbar = function (viewType) {
+    const container = document.querySelector('.calendar-multiple-container')
+    const scrollbar = document.querySelector('.calendar-multiple-top-scrollbar');
+
+    scrollbar.style.display = (viewType === 'timeGridDay') ? '' : 'none';
+
+    // スクロール幅を合わせる, スクロール位置を合わせる
+    $scrollbar = $(scrollbar);
+    $scrollbar.find('.calendar-multiple-top-scrollbar__inner').width(container.scrollWidth);
+    $scrollbar.scrollLeft($(container).scrollLeft());
   };
 
-  Gws_Schedule_Multiple_Calendar.setTopScrollbar = function () {
-    const container = document.querySelector('.calendar-multiple-container')
-    if (container.dataset.viewType !== 'timeGridDay') {
-      return;
-    }
-    container.scrollLeft = 0;
+  Gws_Schedule_Multiple_Calendar.makeTopScrollbar = function () {
+    const scrollbar = document.querySelector('.calendar-multiple-top-scrollbar');
+    if (scrollbar) return;
 
+    const container = document.querySelector('.calendar-multiple-container')
     const $container = $(container);
     const $scrollbar = $(
       '<div class="calendar-multiple-top-scrollbar">' +
@@ -178,8 +184,7 @@ SS.ready(function() {
     );
     $scrollbar.insertBefore($container);
 
-    // スクロール幅を合わせる、上部→下部、下部→上部
-    $scrollbar.find('.calendar-multiple-top-scrollbar__inner').width(container.scrollWidth);
+    // 上部→下部, 下部→上部
     $scrollbar.on('scroll', () => $container.scrollLeft($scrollbar.scrollLeft()));
     $container.on('scroll', () => $scrollbar.scrollLeft($container.scrollLeft()));
   };
