@@ -59,6 +59,9 @@ class Cms::LargeFileUploadTask
   end
 
   def append_blob!(file_id, io, part_no)
+    # 文字列はファイルパスとして解釈されるため受け付けない
+    raise ArgumentError, "io must be an IO-like object" if io.is_a?(String) || !io.respond_to?(:read)
+
     synchronize! do
       raise if acceptable_files.blank?
 

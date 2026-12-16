@@ -41,7 +41,7 @@ Rails.application.routes.draw do
 
   namespace "gws", path: ".g:site/gws" do
     get "question_management" => "question_management#index"
-    resource  :site
+    resource  :site, only: [:show, :edit, :update]
     resources :groups, concerns: [:deletion, :import] do
       match :download_all, on: :collection, via: %i[get post]
     end
