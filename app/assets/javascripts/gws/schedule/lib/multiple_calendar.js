@@ -189,7 +189,7 @@ SS.ready(function() {
     $scrollbar.on('scroll', () => $container.scrollLeft($scrollbar.scrollLeft()));
     $container.on('scroll', () => $scrollbar.scrollLeft($container.scrollLeft()));
 
-    window.addEventListener('resize', () => {
+    $(window).on('resize', function() {
       Gws_Schedule_Multiple_Calendar.setTopScrollbar();
     });
   };
