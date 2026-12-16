@@ -154,15 +154,16 @@ SS.ready(function() {
         container.dataset.viewType = info.view.type;
 
         Gws_Schedule_Multiple_Calendar.makeTopScrollbar();
-        Gws_Schedule_Multiple_Calendar.setTopScrollbar(info.view.type);
+        Gws_Schedule_Multiple_Calendar.setTopScrollbar();
       },
     };
   };
 
-  Gws_Schedule_Multiple_Calendar.setTopScrollbar = function (viewType) {
+  Gws_Schedule_Multiple_Calendar.setTopScrollbar = function () {
     const container = document.querySelector('.calendar-multiple-container')
     const scrollbar = document.querySelector('.calendar-multiple-top-scrollbar');
 
+    const viewType = container.dataset.viewType;
     scrollbar.style.display = (viewType === 'timeGridDay') ? '' : 'none';
 
     // スクロール幅を合わせる, スクロール位置を合わせる
@@ -172,10 +173,10 @@ SS.ready(function() {
   };
 
   Gws_Schedule_Multiple_Calendar.makeTopScrollbar = function () {
+    const container = document.querySelector('.calendar-multiple-container')
     const scrollbar = document.querySelector('.calendar-multiple-top-scrollbar');
     if (scrollbar) return;
 
-    const container = document.querySelector('.calendar-multiple-container')
     const $container = $(container);
     const $scrollbar = $(
       '<div class="calendar-multiple-top-scrollbar">' +
@@ -187,6 +188,10 @@ SS.ready(function() {
     // 上部→下部, 下部→上部
     $scrollbar.on('scroll', () => $container.scrollLeft($scrollbar.scrollLeft()));
     $container.on('scroll', () => $scrollbar.scrollLeft($container.scrollLeft()));
+
+    window.addEventListener('resize', () => {
+      Gws_Schedule_Multiple_Calendar.setTopScrollbar();
+    });
   };
 
   Gws_Schedule_Multiple_Calendar.contentParams = function (selector, _opts) {
