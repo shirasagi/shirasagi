@@ -33,9 +33,16 @@ describe "sns/login/open_id_connect", type: :request, dbscope: :example do
     response.status == 200
   end
 
+  # callback が finish へリダイレクトしたことを確認し、finish の URL を返す
+  def expect_redirect_to_finish
+    expect(response.status).to eq 303
+    URI(response.location).request_uri
+  end
+
   context "when the setting is enabled" do
     it do
       get callback_url
+      get expect_redirect_to_finish
       expect(response.status).to eq 302
       expect(logged_in?).to be_truthy
     end
@@ -57,6 +64,18 @@ describe "sns/login/open_id_connect", type: :request, dbscope: :example do
       auth.update!(state: "disabled")
 
       get url
+      expect(response.status).to eq 404
+      expect(logged_in?).to be_falsey
+    end
+  end
+
+  context "when the setting is disabled after callback" do
+    it "#finish" do
+      get callback_url
+      finish_url = expect_redirect_to_finish
+      auth.update!(state: "disabled")
+
+      get finish_url
       expect(response.status).to eq 404
       expect(logged_in?).to be_falsey
     end

@@ -279,10 +279,11 @@ module SS::KeycloakSupport
       ::FileUtils.rm_f(tmp) if tmp
     end
 
-    # ブラウザを使わずに Keycloak へログインし、OP が RP のコールバックへリダイレクトしようとする URL を返す。
+    # ブラウザを使わずに Keycloak へログインし、OP が RP のコールバックへ送ろうとする値を返す。
     # auth_url は、シラサギの OpenID Connect の init がリダイレクトした先。
     #
-    # 戻り値: { url: コールバックの URL, params: コールバックへ送られる値（クエリとフラグメントの両方を含む） }
+    # 戻り値: { method: :get または :post（response_mode=form_post の場合）, url: コールバックの URL,
+    #          params: コールバックへ送られる値（クエリ・フラグメント・フォームのいずれかで送られるもの） }
     def keycloak_oidc_callback(auth_url, username, password = SS::KeycloakSupport::USER_PASSWORD)
       cookies = {}
 
@@ -293,11 +294,20 @@ module SS::KeycloakSupport
       req = Net::HTTP::Post.new(URI(login_form["action"]))
       req.set_form_data(username: username, password: password, credentialId: "")
       res = keycloak_http_request(req, cookies)
-      raise "keycloak does not redirect to the callback: #{res.code} #{res.body}" if res["Location"].blank?
+      if res["Location"].present?
+        uri = URI(res["Location"])
+        params = Rack::Utils.parse_query(uri.query).merge(Rack::Utils.parse_query(uri.fragment))
+        return { method: :get, url: res["Location"], params: params }
+      end
 
-      uri = URI(res["Location"])
-      params = Rack::Utils.parse_query(uri.query).merge(Rack::Utils.parse_query(uri.fragment))
-      { url: res["Location"], params: params }
+      # response_mode=form_post では、コールバックへ自動で POST するフォームを返す
+      # （Keycloak は METHOD="POST" や TYPE="HIDDEN" のように大文字で出力するため、属性値は大文字・小文字を区別せずに比べる）
+      post_form = Nokogiri::HTML(res.body).css("form").find { |form| form["method"].to_s.casecmp?("post") }
+      raise "keycloak does not respond to the callback: #{res.code} #{res.body}" if post_form.nil?
+
+      hidden_inputs = post_form.css("input").select { |input| input["type"].to_s.casecmp?("hidden") }
+      params = hidden_inputs.to_h { |input| [input["name"], input["value"]] }
+      { method: :post, url: post_form["action"], params: params }
     end
 
     # ブラウザで Keycloak のログインフォームに入力してログインする。

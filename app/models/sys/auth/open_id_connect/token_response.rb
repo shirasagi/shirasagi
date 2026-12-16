@@ -1,13 +1,13 @@
 class Sys::Auth::OpenIdConnect::TokenResponse
   include ActiveModel::Model
 
-  attr_accessor :access_token, :token_type, :refresh_token, :expires_in, :id_token, :error, :error_description, :error_uri, :cur_item, :sso_token, :session_nonce
+  attr_accessor :access_token, :token_type, :refresh_token, :expires_in, :id_token, :error, :error_description, :error_uri,
+    :cur_item, :sso_token
 
   validates :id_token, presence: true
 
   validates :cur_item, presence: true
   validates :sso_token, presence: true
-  validates :session_nonce, presence: true
 
   validates_with Sys::Auth::OpenIdConnect::JWTValidator
 

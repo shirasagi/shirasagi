@@ -82,6 +82,7 @@ Rails.application.routes.draw do
       # OpenID Connect SSO
       get  "oid/:id/init" => "open_id_connect#init", as: :open_id_connect
       match "oid/:id/callback" => "open_id_connect#callback", as: :open_id_connect_callback, via: [:get, :post]
+      get "oid/:id/finish" => "open_id_connect#finish", as: :open_id_connect_finish
       if Rails.env.test?
         get "oid/:id/implicit" => "open_id_connect#implicit", as: :open_id_connect_implicit
       end

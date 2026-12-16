@@ -28,7 +28,9 @@ class Sys::Auth::OpenIdConnect::JWTValidator < ActiveModel::Validator
     item.errors.add :base, :jwt_claims_iat_blank if item.jwt["iat"].blank?
 
     item.errors.add :base, :jwt_claims_nonce_blank if item.jwt["nonce"].blank?
-    item.errors.add :base, :jwt_claims_nonce_invalid if item.jwt["nonce"] != item.session_nonce
+    # init で発行し、state（SSO トークン）に記録した nonce と照合する
+    expected_nonce = item.sso_token.try(:oidc_nonce)
+    item.errors.add :base, :jwt_claims_nonce_invalid if expected_nonce.blank? || item.jwt["nonce"] != expected_nonce
   end
 
   def validate_jwt_signature(item)

@@ -14,6 +14,13 @@ class SS::SSOToken
   #   saml_user_id: 応答で認証された利用者の ID
   field :saml_relay_state, type: String
   field :saml_user_id, type: Integer
+  # OpenID Connect の init で発行した nonce。コールバックで ID トークンの nonce と照合する
+  field :oidc_nonce, type: String
+  # OpenID Connect のコールバックで応答の検証に成功し、ログインの完了（finish）を待っている状態のトークンが持つ値。
+  #   oidc_state: init で発行したトークン（state）。ブラウザの Cookie を探すのに使う
+  #   oidc_user_id: 応答で認証された利用者の ID
+  field :oidc_state, type: String
+  field :oidc_user_id, type: Integer
   belongs_to :auth_setting, polymorphic: true
 
   validates :token, presence: true, uniqueness: true
