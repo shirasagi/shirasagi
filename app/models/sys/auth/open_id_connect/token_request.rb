@@ -27,9 +27,7 @@ class Sys::Auth::OpenIdConnect::TokenRequest
       req.options.timeout = TIMEOUT
       req.options.open_timeout = OPEN_TIMEOUT
       req.headers['Authorization'] = make_basic_auth
-      req.params['grant_type'] = grant_type
-      req.params['code'] = code
-      req.params['redirect_uri'] = redirect_uri
+      req.body = { grant_type: grant_type, code: code, redirect_uri: redirect_uri }
     end
 
     unless json?(response.headers['Content-Type'])
