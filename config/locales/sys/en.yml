@@ -23,6 +23,7 @@ en:
     group: Group
     diag: Diagnosis
     db_tool: DB tools
+    db_tool_prohibited_operator: "The %{operator} operator is not allowed."
     role: Permissions/Roles
     menu_settings: Menu settings
     password_policy: Password policy
@@ -116,6 +117,7 @@ en:
     edit_sys_roles: Manage permissions/roles
     edit_sys_settings: Manage system settings
     edit_sys_mail_logs: Manage mail logs
+    use_sys_db_tool: Use DB tools
     use_cms: Use of CMS
     use_gws: Use of GWS
     use_webmail: Use of e-mail

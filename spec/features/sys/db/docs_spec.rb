@@ -6,7 +6,16 @@ describe "sys_db_docs", type: :feature, dbscope: :example do
   let!(:user2) { create(:ss_user, name: "filter-beta", uid: "filter-beta", email: "filter-beta@example.jp") }
   let!(:user3) { create(:ss_user, name: "other-gamma", uid: "other-gamma", email: "other-gamma@example.jp") }
 
-  before { login_sys_user }
+  before do
+    @save_db_tool = SS.config.replace_value_at(:ss, :db_tool, { "disable" => false })
+    # use_sys_db_tool は起動時に DB ツールが有効な場合のみ登録されるため、テストでは明示的に付与する
+    sys_role.add_to_set(permissions: %w(use_sys_db_tool))
+    login_sys_user
+  end
+
+  after do
+    SS.config.replace_value_at(:ss, :db_tool, @save_db_tool)
+  end
 
   def search(filter)
     visit sys_db_docs_path(coll: coll)
@@ -72,6 +81,30 @@ describe "sys_db_docs", type: :feature, dbscope: :example do
     search("[1, 2]")
     expect(page).to have_no_css("table.index")
     expect(page).to have_css(".list-head", text: "filter must be a hash")
+  end
+
+  it "with prohibited operator ($where)" do
+    search('{ $where: "sleep(100) || true" }')
+    expect(page).to have_no_css("table.index")
+    expect(page).to have_css(".list-head", text: I18n.t("sys.db_tool_prohibited_operator", operator: "$where"))
+  end
+
+  it "with prohibited operator nested in $expr ($function)" do
+    search('{ $expr: { $function: { body: "function() { return true }", args: [], lang: "js" } } }')
+    expect(page).to have_no_css("table.index")
+    expect(page).to have_css(".list-head", text: I18n.t("sys.db_tool_prohibited_operator", operator: "$function"))
+  end
+
+  it "with prohibited operator nested in $or ($where)" do
+    search('{ $or: [ { name: "x" }, { $where: "true" } ] }')
+    expect(page).to have_no_css("table.index")
+    expect(page).to have_css(".list-head", text: I18n.t("sys.db_tool_prohibited_operator", operator: "$where"))
+  end
+
+  it "with query error from server" do
+    search('{ name: { $unknownop: 1 } }')
+    expect(page).to have_no_css("table.index")
+    expect(page).to have_css(".list-head", text: /unknown operator/i)
   end
 
   it "does not evaluate javascript" do

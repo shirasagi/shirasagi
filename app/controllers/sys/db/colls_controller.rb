@@ -1,18 +1,11 @@
 class Sys::Db::CollsController < ApplicationController
   include Sys::BaseFilter
   include Sys::CrudFilter
+  include Sys::DbFilter
 
   menu_view nil
-  helper_method :db
 
   private
-
-  def db
-    @db ||= begin
-      raise "404" unless SS::User.allowed?(:edit, @cur_user)
-      Mongoid.default_client
-    end
-  end
 
   def set_crumbs
     @crumbs << [ t("sys.db_tool"), sys_db_path ]
