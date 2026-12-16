@@ -13,12 +13,13 @@ describe "sns/login/oid", type: :feature, dbscope: :example, js: true, keycloak:
       usernames: keycloak_usernames, client_id: client_id, client_secret: client_secret,
       redirect_uris: keycloak_oidc_redirect_uris(filename, host: host))
   end
+  let(:response_mode) { nil }
   let(:claims) { nil }
 
   before do
     create_keycloak_oidc_auth(
       realm: realm, name: name, filename: filename, client_id: client_id, client_secret: client_secret,
-      response_type: response_type)
+      response_type: response_type, response_mode: response_mode)
     Sys::Auth::OpenIdConnect.find_by(filename: filename).update!(claims: claims) if claims
 
     @save_app_host = Capybara.app_host
@@ -68,12 +69,25 @@ describe "sns/login/oid", type: :feature, dbscope: :example, js: true, keycloak:
 
     # Keycloak は、既定でフラグメント（# 以降）で id_token を返す
     it_behaves_like "oid login is"
+
+    # Keycloak からシラサギへクロスサイトで POST される（SameSite=Lax のセッションの Cookie は付かない）
+    context "when response_mode is form_post" do
+      let(:response_mode) { "form_post" }
+
+      it_behaves_like "oid login is"
+    end
   end
 
   context "with authorization code flow" do
     let(:response_type) { "code" }
 
     it_behaves_like "oid login is"
+
+    context "when response_mode is form_post" do
+      let(:response_mode) { "form_post" }
+
+      it_behaves_like "oid login is"
+    end
   end
 
   context "when user is identified by preferred_username" do

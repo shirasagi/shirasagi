@@ -1,14 +1,13 @@
 class Sys::Auth::OpenIdConnect::ImplicitFlowResponse
   include ActiveModel::Model
 
-  attr_accessor :state, :id_token, :cur_item, :sso_token, :session_nonce
+  attr_accessor :state, :id_token, :cur_item, :sso_token
 
   validates :state, presence: true
   validates :id_token, presence: true
 
   validates :cur_item, presence: true
   validates :sso_token, presence: true
-  validates :session_nonce, presence: true
 
   validate :validate_state
   validates_with Sys::Auth::OpenIdConnect::JWTValidator
