@@ -114,12 +114,11 @@ SS.ready(function() {
     if (Gws_Schedule_Multiple_Calendar.onceRendered) {
       return;
     }
+    Gws_Schedule_Multiple_Calendar.onceRendered = true;
 
     $(document).on("click", function (ev) {
       $(".fc-event").not($(ev.target).closest(".fc-event")).find(".fc-popup").remove();
     });
-
-    Gws_Schedule_Multiple_Calendar.onceRendered = true;
   };
 
   Gws_Schedule_Multiple_Calendar.defaultParams = function (_selector, _opts) {
@@ -153,8 +152,36 @@ SS.ready(function() {
       datesSet: function(info) {
         var container = document.querySelector('.calendar-multiple-container')
         container.dataset.viewType = info.view.type;
+
+        Gws_Schedule_Multiple_Calendar.removeTopScrollbar();
+        Gws_Schedule_Multiple_Calendar.setTopScrollbar();
       },
     };
+  };
+
+  Gws_Schedule_Multiple_Calendar.removeTopScrollbar = function () {
+    document.querySelector('.calendar-multiple-top-scrollbar')?.remove();
+  };
+
+  Gws_Schedule_Multiple_Calendar.setTopScrollbar = function () {
+    const container = document.querySelector('.calendar-multiple-container')
+    if (container.dataset.viewType !== 'timeGridDay') {
+      return;
+    }
+    container.scrollLeft = 0;
+
+    const $container = $(container);
+    const $scrollbar = $(
+      '<div class="calendar-multiple-top-scrollbar">' +
+        '<div class="calendar-multiple-top-scrollbar__inner"></div>' +
+      '</div>'
+    );
+    $scrollbar.insertBefore($container);
+
+    // スクロール幅を合わせる、上部→下部、下部→上部
+    $scrollbar.find('.calendar-multiple-top-scrollbar__inner').width(container.scrollWidth);
+    $scrollbar.on('scroll', () => $container.scrollLeft($scrollbar.scrollLeft()));
+    $container.on('scroll', () => $scrollbar.scrollLeft($container.scrollLeft()));
   };
 
   Gws_Schedule_Multiple_Calendar.contentParams = function (selector, _opts) {

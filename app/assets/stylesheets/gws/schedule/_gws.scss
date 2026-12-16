@@ -130,6 +130,15 @@
       margin: -5px 0;
     }
   }
+  .calendar-multiple-top-scrollbar {
+    width: 100%;
+    height: 20px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    &__inner {
+      height: 1px;
+    }
+  }
 }
 .gws-schedule-search {
   .send {
