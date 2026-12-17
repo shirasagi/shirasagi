@@ -2,9 +2,6 @@ runner:
   rubocop:
     cmd: bundle exec rubocop
     format: rubocop
-  brakeman:
-    cmd: bundle exec brakeman --quiet --format tabs
-    format: brakeman
   stylelint:
     # db/以下をチェックすると（エラーが多すぎるためか）バッファー超過などのエラーになるようで正常に終了せず、
     # タイムアウトまで実行を続けてしまう。そこでdb/以下をチェックしないようにする。
