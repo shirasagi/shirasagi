@@ -214,6 +214,92 @@ module SS::KeycloakSupport
       ::FileUtils.rm_f(tmp) if tmp
     end
 
+    # OpenID Connect の RP（シラサギ）をクライアントとして登録した Keycloak の realm を作る。
+    #
+    # usernames:     Keycloak に登録するユーザー名（メールアドレスでない場合は "#{username}@keycloak.example.jp" をメールアドレスとする）
+    # client_id:     クライアント ID
+    # client_secret: クライアントシークレット（認可コードフローのトークン要求で使う）
+    # redirect_uris: シラサギのコールバックの URL
+    def create_keycloak_oidc_realm(usernames:, client_id:, client_secret:, redirect_uris:)
+      realm = "realm-#{unique_id}"
+      users = Array(usernames).uniq.map do |username|
+        {
+          username: username,
+          email: username.include?("@") ? username : "#{username}@keycloak.example.jp",
+          emailVerified: true, firstName: "Test", lastName: "User", enabled: true,
+          credentials: [{ type: "password", value: SS::KeycloakSupport::USER_PASSWORD, temporary: false }]
+        }
+      end
+      client = {
+        clientId: client_id, protocol: "openid-connect", enabled: true, publicClient: false,
+        clientAuthenticatorType: "client-secret", secret: client_secret,
+        redirectUris: Array(redirect_uris), frontchannelLogout: false,
+        standardFlowEnabled: true, implicitFlowEnabled: true, directAccessGrantsEnabled: false
+      }
+
+      SS::KeycloakSupport.admin_request(
+        Net::HTTP::Post, "/admin/realms",
+        realm: realm, enabled: true, duplicateEmailsAllowed: true, loginWithEmailAllowed: false,
+        users: users, clients: [client])
+      SS::KeycloakSupport.created_realms << realm
+      realm
+    end
+
+    # RP（シラサギ）のコールバックの URL。host は、ブラウザ（またはテスト）がシラサギへアクセスする URL のオリジン。
+    def keycloak_oidc_redirect_uris(filename, host:)
+      ["#{host}#{sns_login_open_id_connect_callback_path(id: filename)}"]
+    end
+
+    # Keycloak の realm を OP とする Sys::Auth::OpenIdConnect を作る。
+    # 管理画面と同じように、realm のディスカバリー（.well-known/openid-configuration）を読み込んで設定する。
+    def create_keycloak_oidc_auth(
+      realm:, client_id:, client_secret:, response_type:, name: unique_id, filename: unique_id, scopes: %w(openid email),
+      **attrs
+    )
+      discovery = Net::HTTP.get(URI("#{SS::KeycloakSupport.base_url}/realms/#{realm}/.well-known/openid-configuration"))
+      tmp = Rails.root.join("tmp", "keycloak-#{realm}.json")
+      ::FileUtils.mkdir_p(tmp.dirname)
+      ::File.write(tmp, discovery)
+
+      item = Fs::UploadedFile.create_from_file(tmp.to_s, basename: "spec", content_type: "application/json") do |file|
+        auth = Sys::Auth::OpenIdConnect.new(
+          name: name, filename: filename, client_id: client_id, in_client_secret: client_secret, **attrs)
+        auth.in_discovery_file = file
+        auth.save!
+        auth
+      end
+
+      # ディスカバリーを読み込むと、response_type や scopes は OP がサポートするもので上書きされるので、改めて設定する
+      item.in_discovery_file = nil
+      item.response_type = response_type
+      item.scopes = scopes
+      item.save!
+      item
+    ensure
+      ::FileUtils.rm_f(tmp) if tmp
+    end
+
+    # ブラウザを使わずに Keycloak へログインし、OP が RP のコールバックへリダイレクトしようとする URL を返す。
+    # auth_url は、シラサギの OpenID Connect の init がリダイレクトした先。
+    #
+    # 戻り値: { url: コールバックの URL, params: コールバックへ送られる値（クエリとフラグメントの両方を含む） }
+    def keycloak_oidc_callback(auth_url, username, password = SS::KeycloakSupport::USER_PASSWORD)
+      cookies = {}
+
+      res = keycloak_http_request(Net::HTTP::Get.new(URI(auth_url)), cookies)
+      login_form = Nokogiri::HTML(res.body).at_css("form#kc-form-login")
+      raise "keycloak login form is not found: #{res.code} #{res.body}" if login_form.nil?
+
+      req = Net::HTTP::Post.new(URI(login_form["action"]))
+      req.set_form_data(username: username, password: password, credentialId: "")
+      res = keycloak_http_request(req, cookies)
+      raise "keycloak does not redirect to the callback: #{res.code} #{res.body}" if res["Location"].blank?
+
+      uri = URI(res["Location"])
+      params = Rack::Utils.parse_query(uri.query).merge(Rack::Utils.parse_query(uri.fragment))
+      { url: res["Location"], params: params }
+    end
+
     # ブラウザで Keycloak のログインフォームに入力してログインする。
     def keycloak_login(username, password = SS::KeycloakSupport::USER_PASSWORD)
       within "form#kc-form-login" do

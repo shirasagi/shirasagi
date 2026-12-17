@@ -234,43 +234,5 @@ class Sns::Login::OpenIdConnectController < ApplicationController
       separator = params[:response_mode] == "fragment" ? "#" : "?"
       redirect_to "#{redirect_uri}#{separator}#{resp.to_query}"
     end
-
-    cattr_accessor :last_nonce
-
-    def authorization_code
-      redirect_uri = ::Addressable::URI.parse(params[:redirect_uri].to_s)
-      self.class.last_nonce = params[:nonce]
-      resp = {
-        code: SecureRandom.hex(24),
-        state: params[:state]
-      }
-      redirect_to "#{redirect_uri}?#{resp.to_query}"
-    end
-
-    def authorization_token
-      claims = {
-        # required claims
-        iss: @item.issuer,
-        sub: @item.filename,
-        aud: @item.client_id,
-        exp: (Time.zone.now + 1.hour).to_i,
-        iat: Time.zone.now.to_i,
-        nonce: self.class.last_nonce,
-        # optional claims to identify user
-        email: @item.text.try { |s| s.strip }
-      }
-      id_token = JSON::JWT.new(claims)
-      id_token = id_token.sign(SS::Crypto.decrypt(@item.client_secret))
-
-      resp = {
-        access_token: SecureRandom.hex(24),
-        token_type: "Bearer",
-        refresh_token: SecureRandom.hex(24),
-        expires_in: 3600,
-        id_token: id_token.to_s
-      }
-
-      render json: resp, status: :ok
-    end
   end
 end
