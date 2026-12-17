@@ -39,16 +39,6 @@ else
     end
   end
 
-  if ENV["GUARD_BRAKEMAN"]
-    guard 'brakeman', all_on_start: false do
-      watch(%r{^app/.+\.(erb|haml|rhtml|rb)$})
-      watch(%r{^config/.+\.rb$})
-      watch(%r{^db/(.+)\.rb$})
-      watch(%r{^lib/.+\.rb$})
-      watch('Gemfile')
-    end
-  end
-
   if ENV["GUARD_STYLELINT"]
     require_relative "./lib/guard/stylelint"
     guard :stylelint, all_on_start: false do

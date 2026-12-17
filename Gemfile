@@ -124,7 +124,6 @@ gem 'line-bot-api', '~> 1.29'
 gem 'kintone', git: "https://github.com/shirasagi/kintone.git"
 
 group :development, :test do
-  gem 'brakeman', require: false
   gem 'capybara', require: false
   gem 'debug', require: false
   gem 'factory_bot_rails', require: false
@@ -155,7 +154,6 @@ group :development, :test do
 end
 
 group :development do
-  gem 'guard-brakeman', require: false
   gem 'terminal-notifier-guard', require: false
   gem 'yard', require: false
 end

@@ -100,8 +100,6 @@ GEM
       debug_inspector (>= 1.2.0)
     bootsnap (1.24.6)
       msgpack (~> 1.2)
-    brakeman (8.0.5)
-      racc
     browser (6.2.0)
     bson (5.2.0)
     builder (3.3.0)
@@ -246,11 +244,6 @@ GEM
       pry (>= 0.13.0)
       shellany (~> 0.0)
       thor (>= 0.18.1)
-    guard-brakeman (1.0.0)
-      brakeman (>= 2.1.1)
-      guard (>= 2.0.0)
-      guard-compat (~> 1.0)
-    guard-compat (1.2.1)
     guard-rspec (4.3.1)
       guard (~> 2.1)
       rspec (>= 2.14, < 4.0)
@@ -809,7 +802,6 @@ DEPENDENCIES
   base64
   benchmark
   bootsnap
-  brakeman
   browser
   capybara
   clam_scan
@@ -830,7 +822,6 @@ DEPENDENCIES
   geocoder
   google-api-client
   guard
-  guard-brakeman
   guard-rspec (~> 4.3.1)
   guard-rubocop
   holiday_japan
