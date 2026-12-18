@@ -37,9 +37,21 @@ class Cms::Node::CopyNodesController < ApplicationController
     params.require(:item).permit(@model.permitted_fields)
   end
 
+  def check_source_permission
+    raise "403" unless @cur_node.allowed?(:edit, @cur_user, site: @cur_site)
+  end
+
+  def check_target_permission
+    parent = @item.target_parent_node
+    return if parent.blank?
+
+    raise "403" unless parent.allowed?(:edit, @cur_user, site: @cur_site)
+  end
+
   public
 
   def index
+    check_source_permission
     set_item
 
     prefix = I18n.t("workflow.cloned_name_prefix")
@@ -53,8 +65,11 @@ class Cms::Node::CopyNodesController < ApplicationController
   end
 
   def run
+    check_source_permission
     set_item
     @item.attributes = get_params
+
+    check_target_permission if @item.valid?
 
     if @item.save
       job_class.bind(job_bindings).perform_later(job_options)
