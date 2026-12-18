@@ -68,6 +68,12 @@ class Uploader::FilesController < ApplicationController
     Uploader::File.set_sanitizer_state([@item], { site_id: @cur_site.id })
   end
 
+  # パスを正規化したうえで、現在のフォルダー配下にあるかを確認する
+  def path_in_node?(path)
+    path = ::File.expand_path(path)
+    path == @cur_node.path || path.start_with?("#{@cur_node.path}/")
+  end
+
   def set_item_was
     @path_was = @item.path
     @text_was = @item.text if @item.text?
@@ -115,6 +121,8 @@ class Uploader::FilesController < ApplicationController
     @files.each do |file|
       next unless file.present?
       path = ::File.join(@cur_site.path, @item.filename, file.original_filename)
+      raise "400" unless path_in_node?(path)
+
       item = @model.new(path: path, binary: file.read, site: @cur_site)
 
       if item.save
@@ -129,6 +137,8 @@ class Uploader::FilesController < ApplicationController
 
   def create_directory
     path = "#{@item.path}/#{@directory}"
+    raise "400" unless path_in_node?(path)
+
     item = @model.new(path: path, is_dir: true, site: @cur_site)
 
     if !item.save
@@ -200,6 +210,8 @@ class Uploader::FilesController < ApplicationController
   end
 
   def create
+    raise "403" unless @cur_node.allowed?(:edit, @cur_user, site: @cur_site)
+
     set_params(:directory, :files)
     if @directory
       create_directory
@@ -227,6 +239,8 @@ class Uploader::FilesController < ApplicationController
     ext = @item.ext
     filename = @item.filename
     @item.filename = @filename if @filename && @filename.start_with?(@cur_node.filename)
+    raise "400" unless path_in_node?(@item.path)
+
     @item.site = @cur_site
     if ext != @item.ext
       @item.errors.add :base, "#{@item.filename} #{I18n.t("errors.messages.invalid_file_type")}"
