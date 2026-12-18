@@ -244,4 +244,76 @@ params: { authenticity_token: @auth_token, item: { in_file: csv_upload("id\n") }
       end
     end
   end
+
+  context "uploader" do
+    let!(:site) { cms_site }
+    let!(:admin) { cms_user }
+    let!(:node) { create :uploader_node_file, cur_site: site, filename: "upl#{unique_id}" }
+    let!(:sibling) { create :uploader_node_file, cur_site: site, filename: "#{node.filename}2" }
+    let(:base_path) { "/.s#{site.id}/uploader#{node.id}/files/#{node.filename}" }
+    let(:logo) { "#{Rails.root}/spec/fixtures/ss/logo.png" }
+
+    before do
+      Fs.mkdir_p(node.path)
+      Fs.binwrite("#{node.path}/logo.png", File.binread(logo))
+    end
+
+    after do
+      Fs.rm_rf(node.path)
+      Fs.rm_rf(sibling.path)
+    end
+
+    context "without edit permission" do
+      let!(:user) { create :cms_test_user, group_ids: admin.group_ids }
+
+      before { login(user) }
+
+      it do
+        post "#{base_path}?format=json", params: { authenticity_token: @auth_token, item: { directory: "dir1" } }
+        expect(response.status).to eq 403
+        expect(Fs.exist?("#{node.path}/dir1")).to be_falsey
+
+        files = [ Rack::Test::UploadedFile.new(logo, "image/png", true, original_filename: "x.png") ]
+        post "#{base_path}?format=json", params: { authenticity_token: @auth_token, item: { files: files } }
+        expect(response.status).to eq 403
+        expect(Fs.exist?("#{node.path}/x.png")).to be_falsey
+      end
+    end
+
+    context "with edit permission" do
+      before { login(admin) }
+
+      it "rejects multiline directory names" do
+        post "#{base_path}?format=json", params: { authenticity_token: @auth_token, item: { directory: "a\nb.rb\n.." } }
+        expect(response.status).to eq 422
+        expect(Fs.glob("#{node.path}/*").map { |f| ::File.basename(f) }).to eq %w(logo.png)
+      end
+
+      it "rejects renaming outside of the node" do
+        outside = "#{node.filename}/a\n../../../../tmp/#{unique_id}.png"
+        put "#{base_path}/logo.png?format=json", params: { authenticity_token: @auth_token, item: { filename: outside } }
+        expect(response.status).to eq 400
+        expect(Fs.exist?("#{node.path}/logo.png")).to be_truthy
+      end
+
+      it "rejects renaming into a sibling node sharing the prefix" do
+        put "#{base_path}/logo.png?format=json", params: {
+          authenticity_token: @auth_token, item: { filename: "#{sibling.filename}/logo.png" }
+        }
+        expect(response.status).to eq 400
+        expect(Fs.exist?("#{node.path}/logo.png")).to be_truthy
+        expect(Fs.exist?("#{sibling.path}/logo.png")).to be_falsey
+      end
+    end
+
+    context "filename validation" do
+      it do
+        item = Uploader::File.new(path: "#{node.path}/a\nb.rb\n..", is_dir: true, site: site)
+        expect(item).to be_invalid
+
+        item = Uploader::File.new(path: "#{node.path}/a\nb.rb\n../x.png", binary: "x", site: site)
+        expect(item).to be_invalid
+      end
+    end
+  end
 end

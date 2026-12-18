@@ -156,11 +156,11 @@ class Uploader::File
 
   def validate_filename
     if directory?
-      errors.add :path, :invalid_filename if filename !~ /^\/?([\w\-]+\/)*[\w\-]+$/
+      errors.add :path, :invalid_filename if filename !~ /\A\/?([\w-]+\/)*[\w-]+\z/
       return
     end
 
-    unless /^\/?([\w\-]+\/)*[\w\-]+\.[\w\-.]+$/.match?(filename)
+    unless /\A\/?([\w-]+\/)*[\w-]+\.[\w\-.]+\z/.match?(filename)
       errors.add :path, :invalid_filename
       return
     end
