@@ -25,6 +25,7 @@ class Sys::SiteCopyTask
   validate :validate_target_host_host, if: ->{ target_host_host.present? }
   validates :target_host_domains, presence: true, domain: true
   validates :target_host_subdir, presence: true, if: ->{ target_host_parent.present? }
+  validates :target_host_subdir, format: { with: /\A[\w-]+(\/[\w-]+)*\z/ }, if: ->{ target_host_subdir.present? }
   validates :target_host_parent_id, presence: true, if: ->{ target_host_subdir.present? }
   validate :validate_target_host_domains, if: ->{ target_host_domains.present? }
   validates :source_site_id, presence: true
