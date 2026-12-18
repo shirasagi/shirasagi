@@ -192,4 +192,56 @@ params: { authenticity_token: @auth_token, item: { in_file: csv_upload("id\n") }
       expect(created.master_id).to be_blank if created
     end
   end
+
+  context "node copy" do
+    let!(:site) { cms_site }
+    let!(:admin) { cms_user }
+    let!(:node) { create :uploader_node_file, cur_site: site }
+    let(:traversal_filename) { "a\n../../../../tmp/#{unique_id}" }
+
+    context "without edit permission" do
+      let!(:user) { create :cms_test_user, group_ids: admin.group_ids }
+
+      before { login(user) }
+
+      it do
+        get node_copy_path(site: site, cid: node)
+        expect(response.status).to eq 403
+
+        params = {
+          authenticity_token: @auth_token,
+          item: { target_node_name: unique_id, target_node_filename: unique_id }
+        }
+        post node_copy_path(site: site, cid: node, format: :json), params: params
+        expect(response.status).to eq 403
+        expect(Cms::CopyNodesTask.where(node_id: node.id).first.try(:target_node_filename)).to be_blank
+      end
+    end
+
+    context "with multiline target filename" do
+      before { login(admin) }
+
+      it do
+        params = {
+          authenticity_token: @auth_token,
+          item: { target_node_name: unique_id, target_node_filename: traversal_filename }
+        }
+        post node_copy_path(site: site, cid: node, format: :json), params: params
+        expect(response.status).to eq 422
+        expect(Cms::CopyNodesTask.where(node_id: node.id).first.try(:target_node_filename)).to be_blank
+      end
+    end
+
+    context "content filename validation" do
+      it do
+        item = build :cms_node, cur_site: site, filename: traversal_filename
+        expect(item).to be_invalid
+        expect(item.errors[:filename]).to be_present
+
+        item = build :cms_node, cur_site: site, basename: traversal_filename
+        expect(item).to be_invalid
+        expect(item.errors[:basename]).to be_present
+      end
+    end
+  end
 end
