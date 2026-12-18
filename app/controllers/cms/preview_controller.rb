@@ -109,8 +109,12 @@ class Cms::PreviewController < ApplicationController
     # column_values
     column_values = column_values.to_a.select(&:present?)
     column_values.each do |column_value|
-      type = column_value["_type"]
-      page.column_values << type.constantize.new(column_value)
+      # 任意のクラスを生成させないよう、入力値クラス以外は受け付けない
+      klass = column_value["_type"].to_s.safe_constantize
+      raise "400" unless klass.is_a?(Class) && klass < Cms::Column::Value::Base
+
+      # 保存済みのページに << で追加すると DB に保存されてしまうため、build で追加する
+      page.column_values.build(column_value, klass)
     end
 
     @cur_layout = Cms::Layout.site(@cur_site).where(id: page.layout_id).first
