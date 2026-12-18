@@ -36,6 +36,12 @@ module Sys::SiteCopy::CmsNodes
     src_dir_path = @src_site.path + '/' + src_node.filename
     dest_dir_path = @dest_site.path + '/' + dest_node.filename
 
+    # フォルダー名に ".." などが含まれていてもサイト外を読み書きしないようにする
+    unless path_in_site?(@src_site, src_dir_path) && path_in_site?(@dest_site, dest_dir_path)
+      @task.log("#{src_node.filename}(#{src_node.id}): サイト外のパスを指しているため、ファイルをコピーしません。")
+      return
+    end
+
     return unless Dir.exist?(src_dir_path)
 
     ::FileUtils.mkdir_p dest_dir_path
@@ -48,6 +54,12 @@ module Sys::SiteCopy::CmsNodes
       ::FileUtils.cp_r(src_file_path, dest_dir_path)
       Rails.logger.info("#{src_file_path}: ファイルをコピーしました。")
     end
+  end
+
+  def path_in_site?(site, path)
+    site_path = ::File.expand_path(site.path)
+    path = ::File.expand_path(path)
+    path.start_with?(site_path + '/')
   end
 
   def copy_inquiry_columns(src_node, dest_node)
