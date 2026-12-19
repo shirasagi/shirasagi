@@ -114,7 +114,7 @@ Rails.application.routes.draw do
 
   namespace "cms", path: ".s:site/cms" do
     get "/" => "main#index"
-    resource :site
+    resource :site, only: [:show, :edit, :update]
     resources :roles, concerns: [:deletion, :download, :import]
     resources :users, concerns: [:deletion, :download, :import] do
       post :lock_all, on: :collection
@@ -359,7 +359,7 @@ Rails.application.routes.draw do
     get "search_contents/:id" => "page_search_contents#show", as: "page_search_contents"
     get "search_contents/:id/download" => "page_search_contents#download", as: "download_page_search_contents"
     delete "search_contents/:id" => "page_search_contents#destroy_all"
-    resource :generate_lock
+    resource :generate_lock, only: [:show, :edit, :update]
 
     get "check_links" => redirect { |p, req| "#{req.path}/reports" }, as: :check_links
     namespace "check_links" do
