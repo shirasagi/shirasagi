@@ -87,7 +87,7 @@ describe "sns/login/saml#finish", type: :request, dbscope: :example do
       post_consume(xml, state)
       finish_url = expect_redirect_to_finish
       get finish_url
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(logged_in?).to be_falsey
       # 照合に失敗したトークンも再利用できない
       expect(SS::SSOToken.where(token: state).count).to eq 0
@@ -105,7 +105,7 @@ describe "sns/login/saml#finish", type: :request, dbscope: :example do
       # 被害者のブラウザ（Cookie を持たない）で開かせる
       reset!
       get finish_url
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(logged_in?).to be_falsey
     end
   end
@@ -117,7 +117,7 @@ describe "sns/login/saml#finish", type: :request, dbscope: :example do
 
       post_consume(valid_response(request_id), state)
       get expect_redirect_to_finish
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(logged_in?).to be_falsey
     end
   end
@@ -136,7 +136,7 @@ describe "sns/login/saml#finish", type: :request, dbscope: :example do
       cookies[binding_cookie_name(victim_state)] = victim_secret
       post_consume(xml, state)
       get expect_redirect_to_finish
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(logged_in?).to be_falsey
     end
   end
@@ -191,7 +191,7 @@ describe "sns/login/saml#finish", type: :request, dbscope: :example do
 
       user.set(lock_state: "locked")
       get finish_url
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(logged_in?).to be_falsey
     end
   end

@@ -34,9 +34,9 @@ describe "webapi login", dbscope: :example, type: :request do
 
   context "login" do
     describe "POST /.mypage/login.json" do
-      it "422" do
+      it "401" do
         post login_path, params: invalid_login_params
-        expect(response.status).to eq 422
+        expect(response.status).to eq 401
       end
 
       it "204" do
