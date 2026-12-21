@@ -55,7 +55,7 @@ module Sns::MFALoginFilter
     result = totp.verify(safe_params[:code], drift_behind: 15)
     unless result
       @item.errors.add :base, :mfa_otp_code_verification_is_failed
-      render template: "login"
+      render template: "login", status: :unauthorized
       return
     end
 
@@ -80,6 +80,6 @@ module Sns::MFALoginFilter
     end
 
     @item.errors.add :base, :mfa_otp_code_verification_is_failed
-    render template: "login"
+    render template: "login", status: :unauthorized
   end
 end

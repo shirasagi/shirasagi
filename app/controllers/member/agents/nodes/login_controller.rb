@@ -115,6 +115,7 @@ class Member::Agents::Nodes::LoginController < ApplicationController
     unless member
       @error = t "sns.errors.invalid_login"
       request.env["ss.canonical_path"] = @cur_node.url
+      render status: :unauthorized
       return
     end
 
