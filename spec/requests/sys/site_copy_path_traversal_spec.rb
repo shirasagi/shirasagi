@@ -102,6 +102,12 @@ describe Sys::SiteCopyJob, dbscope: :example do
       dest_site = Cms::Site.find_by(host: target_host_host)
       expect(File.exist?(File.expand_path("#{dest_site.path}/../#{escape_name}"))).to be_falsey
       expect(Dir.exist?(dest_site.path) ? Dir.glob("#{dest_site.path}/**/secret.txt") : []).to be_blank
+
+      # ファイルを省略したフォルダーを「コピーしました」と記録しない
+      log = Job::Log.first
+      expect(log.logs).to include(include("#{node.id}): サイト外のパスを指しているため、ファイルをコピーしません。"))
+      expect(log.logs).to include(include("#{node.id}): フォルダーを作成しましたが、ファイルはコピーしていません。"))
+      expect(log.logs).not_to include(include("#{node.id}): フォルダーをコピーしました。"))
     end
   end
 end

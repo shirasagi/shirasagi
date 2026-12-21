@@ -31,16 +31,20 @@ module Sys::SiteCopy::CmsNodes
 
   private
 
+  # フォルダー名に ".." などが含まれていてもサイト外を読み書きしないようにする
+  def node_files_copyable?(src_node, dest_node)
+    src_dir_path = @src_site.path + '/' + src_node.filename
+    dest_dir_path = @dest_site.path + '/' + dest_node.filename
+    return true if path_in_site?(@src_site, src_dir_path) && path_in_site?(@dest_site, dest_dir_path)
+
+    @task.log("#{src_node.filename}(#{src_node.id}): サイト外のパスを指しているため、ファイルをコピーしません。")
+    false
+  end
+
   def copy_node_files(src_node, dest_node)
     # ディレクトリ複製
     src_dir_path = @src_site.path + '/' + src_node.filename
     dest_dir_path = @dest_site.path + '/' + dest_node.filename
-
-    # フォルダー名に ".." などが含まれていてもサイト外を読み書きしないようにする
-    unless path_in_site?(@src_site, src_dir_path) && path_in_site?(@dest_site, dest_dir_path)
-      @task.log("#{src_node.filename}(#{src_node.id}): サイト外のパスを指しているため、ファイルをコピーしません。")
-      return
-    end
 
     return unless Dir.exist?(src_dir_path)
 

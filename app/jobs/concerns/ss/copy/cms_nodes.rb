@@ -29,9 +29,18 @@ module SS::Copy::CmsNodes
     end
   end
 
+  def node_files_copyable?(_src_node, _dest_node)
+    true
+  end
+
   def after_copy_cms_node(src_node, dest_node)
     case src_node.route
     when "uploader/file"
+      unless node_files_copyable?(src_node, dest_node)
+        # フォルダー自体は作成済みだが、ファイルはコピーしていないことを成功と区別できるようにする
+        @task.log("#{src_node.filename}(#{src_node.id}): フォルダーを作成しましたが、ファイルはコピーしていません。")
+        return
+      end
       copy_node_files(src_node, dest_node)
     when "inquiry/form"
       copy_inquiry_columns(src_node, dest_node)
