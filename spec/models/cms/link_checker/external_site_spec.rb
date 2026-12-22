@@ -97,4 +97,19 @@ describe Cms::LinkChecker, dbscope: :example do
       expect(result.content).to be_blank
     end
   end
+
+  context "when external site responds invalid content-type" do
+    let(:url) { "https://#{unique_domain}/#{unique_id}/index.html" }
+
+    before do
+      stub_request(:head, url).to_return(status: 200, body: "", headers: { 'Content-Type' => 'x-httpd-php' })
+    end
+
+    it do
+      result = checker.check_url(url)
+      expect(result.success?).to be_truthy
+      expect(result.content_type).to eq "x-httpd-php"
+      expect(result.content_mime_type).to be_nil
+    end
+  end
 end
