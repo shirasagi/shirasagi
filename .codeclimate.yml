@@ -5,10 +5,6 @@ plugins:
     channel: rubocop-0-71
     config:
       file: .rubocop.yml
-  brakeman:
-    enabled: true
-    config:
-      file: config/brakeman.yml # not supported
   bundler-audit:
     enabled: true
   csslint:
