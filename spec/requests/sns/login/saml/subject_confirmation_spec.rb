@@ -34,7 +34,7 @@ describe "sns/login/saml#consume", type: :request, dbscope: :example do
       # 攻撃者は自分で init して得た AuthnRequest の ID を、外側の Response の InResponseTo に設定する
       state, request_id = saml_init
       post_consume(unsigned_response(signed_assertion(in_response_to: nil), in_response_to: request_id), state)
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(logged_in?).to be_falsey
     end
   end
@@ -48,7 +48,7 @@ describe "sns/login/saml#consume", type: :request, dbscope: :example do
       reset!
       state, request_id = saml_init
       post_consume(unsigned_response(assertion, in_response_to: request_id), state)
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(logged_in?).to be_falsey
     end
   end
@@ -68,7 +68,7 @@ describe "sns/login/saml#consume", type: :request, dbscope: :example do
         confirmation_without_in_response_to,
         { in_response_to: request_id, not_on_or_after: 1.minute.ago }
       ])
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(logged_in?).to be_falsey
     end
   end
@@ -80,7 +80,7 @@ describe "sns/login/saml#consume", type: :request, dbscope: :example do
         confirmation_without_in_response_to,
         { in_response_to: request_id, not_before: 10.minutes.from_now }
       ])
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(logged_in?).to be_falsey
     end
   end
@@ -92,7 +92,7 @@ describe "sns/login/saml#consume", type: :request, dbscope: :example do
         confirmation_without_in_response_to,
         { in_response_to: request_id, recipient: acs_url_of(unique_id) }
       ])
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(logged_in?).to be_falsey
     end
   end

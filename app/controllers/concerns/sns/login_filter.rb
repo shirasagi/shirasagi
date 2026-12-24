@@ -38,8 +38,8 @@ module Sns::LoginFilter
       @item.email = email_or_uid if email_or_uid.present?
       respond_to do |format|
         flash[:alert] = alert
-        format.html { render template: "login" }
-        format.json { render json: alert, status: :unprocessable_content }
+        format.html { render template: "login", status: :unauthorized }
+        format.json { render json: alert, status: :unauthorized }
       end
     end
   end

@@ -65,7 +65,7 @@ describe "sns/login/saml#consume", type: :request, dbscope: :example, keycloak: 
       expect(another_relay_state).not_to eq saml[:params]["RelayState"]
 
       post URI(saml[:action]).path, params: saml[:params].merge("RelayState" => another_relay_state)
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(logged_in?).to be_falsey
 
       # 使われた RelayState は、検証に失敗しても再利用できない
@@ -101,7 +101,7 @@ describe "sns/login/saml#consume", type: :request, dbscope: :example, keycloak: 
 
       post "/.mypage/login/saml/#{filename}/consume",
         params: { "SAMLResponse" => Base64.strict_encode64(error_response(sso_token.saml_request_id)), "RelayState" => state }
-      expect(response.status).to eq 200
+      expect(response.status).to eq 401
       expect(response.parsed_body.css(".error-message").text).to include(status_message)
       expect(logged_in?).to be_falsey
       expect(SS::SSOToken.where(token: state).count).to eq 0

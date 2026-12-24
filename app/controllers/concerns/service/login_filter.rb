@@ -20,8 +20,8 @@ module Service::LoginFilter
 
       respond_to do |format|
         flash[:alert] = alert
-        format.html { render }
-        format.json { render json: alert, status: :unprocessable_content }
+        format.html { render status: :unauthorized }
+        format.json { render json: alert, status: :unauthorized }
       end
     end
   end
