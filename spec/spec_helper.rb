@@ -1,5 +1,3 @@
-# Don't run always Coverage analysis
-# ref. http://docs.travis-ci.com/user/environment-variables/#Default-Environment-Variables
 require 'dotenv'
 Dotenv.load
 
@@ -10,33 +8,27 @@ def ci?
   ENV["CI"] == "true"
 end
 
-def travis?
-  ci? && ENV["TRAVIS"] == "true"
-end
-
 def analyze_coverage?
-  ci? || ENV["ANALYZE_COVERAGE"] != "disabled"
+  ENV["ANALYZE_COVERAGE"] != "disabled"
 end
 
+# Don't run always Coverage analysis
 if analyze_coverage?
   require 'simplecov'
   require 'simplecov-csv'
+  require 'simplecov-lcov'
+
+  # coveralls requires consolidated file "lcov.info"
+  SimpleCov::Formatter::LcovFormatter.config do |config|
+    config.report_with_single_file = true
+    config.lcov_file_name = "lcov.info"
+  end
 
   formatters = [
     SimpleCov::Formatter::CSVFormatter,
-    SimpleCov::Formatter::HTMLFormatter
+    SimpleCov::Formatter::HTMLFormatter,
+    SimpleCov::Formatter::LcovFormatter
   ]
-  if ci?
-    require 'simplecov-lcov'
-
-    # coveralls requires consolidated file "lcov.info"
-    SimpleCov::Formatter::LcovFormatter.config do |config|
-      config.report_with_single_file = true
-      config.lcov_file_name = "lcov.info"
-    end
-
-    formatters << SimpleCov::Formatter::LcovFormatter
-  end
 
   SimpleCov.formatter = SimpleCov::Formatter::MultiFormatter.new(formatters)
   SimpleCov.start do
@@ -109,7 +101,7 @@ RSpec.configure do |config|
     config.filter_run_excluding(js: true)
   end
 
-  # fragile specs are ignored when rspec is executing in Travis CI.
+  # fragile specs are ignored when rspec is executing in CI.
   if ci?
     config.filter_run_excluding(fragile: true)
   end
