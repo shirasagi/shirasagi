@@ -4,22 +4,8 @@ require 'dotenv'
 Dotenv.load
 
 ENV["RAILS_ENV"] ||= 'test'
-require File.expand_path("../config/environment", __dir__)
-require 'rails-controller-testing'
-require 'rspec/rails'
-# require 'rspec/autorun'
-require 'rspec/collection_matchers'
-require 'rspec/its'
-require 'capybara/rspec'
-require 'capybara/rails'
-require 'factory_bot'
-require 'timecop'
-require 'support/ss/capybara_support'
 
-# Checks for pending migrations before tests are run.
-# If you are not using ActiveRecord, you can remove this line.
-ActiveRecord::Migration.check_pending! if defined?(ActiveRecord::Migration)
-
+# SimpleCov は起動後に読み込まれたファイルしか計測できないため、Rails より先に起動する必要がある
 def ci?
   ENV["CI"] == "true"
 end
@@ -58,6 +44,18 @@ if analyze_coverage?
     skip 'vendor/bundle'
   end
 end
+
+require File.expand_path("../config/environment", __dir__)
+require 'rails-controller-testing'
+require 'rspec/rails'
+# require 'rspec/autorun'
+require 'rspec/collection_matchers'
+require 'rspec/its'
+require 'capybara/rspec'
+require 'capybara/rails'
+require 'factory_bot'
+require 'timecop'
+require 'support/ss/capybara_support'
 
 if Module.const_defined?(:WebMock)
   require "webmock/rspec"
