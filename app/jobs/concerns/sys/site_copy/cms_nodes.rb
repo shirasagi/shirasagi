@@ -31,6 +31,19 @@ module Sys::SiteCopy::CmsNodes
 
   private
 
+  # フォルダー名に ".." などが含まれていてもサイト外を読み書きしないようにする
+  def node_files_copyable?(src_node, dest_node)
+    src_dir_path = @src_site.path + '/' + src_node.filename
+    dest_dir_path = @dest_site.path + '/' + dest_node.filename
+    if path_in_site?(@src_site, src_dir_path) && path_in_site?(@dest_site, dest_dir_path) &&
+       (!::File.exist?(src_dir_path) || real_path_in_site?(@src_site, src_dir_path))
+      return true
+    end
+
+    @task.log("#{src_node.filename}(#{src_node.id}): サイト外のパスを指しているため、ファイルをコピーしません。")
+    false
+  end
+
   def copy_node_files(src_node, dest_node)
     # ディレクトリ複製
     src_dir_path = @src_site.path + '/' + src_node.filename
@@ -38,16 +51,52 @@ module Sys::SiteCopy::CmsNodes
 
     return unless Dir.exist?(src_dir_path)
 
-    ::FileUtils.mkdir_p dest_dir_path
-    Dir.entries(src_dir_path).each do |filename|
-      next if %w(. ..).include?(filename)
-      src_file_path = src_dir_path + '/' + filename
-      next unless File.exist?(src_file_path)
+    copy_node_dir_entries(src_dir_path, dest_dir_path, [])
+  end
 
-      Rails.logger.debug("#{src_file_path}: ファイルをコピーします。")
-      ::FileUtils.cp_r(src_file_path, dest_dir_path)
-      Rails.logger.info("#{src_file_path}: ファイルをコピーしました。")
+  # フォルダー内のエントリーを再帰的にコピーする。
+  # シンボリックリンクはリンク先の内容をコピーするが、実体がコピー元サイトの外にあるもの（リンク切れを含む）はコピーしない。
+  # 判定は実パス同士で行うため、public/ や private/ が別ボリュームへのシンボリックリンクであっても誤判定しない。
+  def copy_node_dir_entries(src_dir_path, dest_dir_path, ancestors)
+    real_dir_path = ::File.realpath(src_dir_path)
+    # シンボリックリンクによる循環を避ける
+    return if ancestors.include?(real_dir_path)
+
+    ancestors += [ real_dir_path ]
+    ::FileUtils.mkdir_p(dest_dir_path)
+    Dir.children(src_dir_path).sort.each do |filename|
+      src_path = src_dir_path + '/' + filename
+      dest_path = dest_dir_path + '/' + filename
+
+      unless real_path_in_site?(@src_site, src_path)
+        site_relative_path = src_path.delete_prefix(@src_site.path + '/')
+        @task.log("#{site_relative_path}: 実体がサイト外にある（またはリンク切れの）ため、コピーしません。")
+        next
+      end
+
+      if ::File.directory?(src_path)
+        copy_node_dir_entries(src_path, dest_path, ancestors)
+      elsif ::File.file?(src_path)
+        Rails.logger.debug("#{src_path}: ファイルをコピーします。")
+        ::FileUtils.cp(src_path, dest_path)
+        Rails.logger.info("#{src_path}: ファイルをコピーしました。")
+      end
     end
+  end
+
+  def path_in_site?(site, path)
+    site_path = ::File.expand_path(site.path)
+    path = ::File.expand_path(path)
+    path.start_with?(site_path + '/')
+  end
+
+  # シンボリックリンクを解決した実パスで、サイト配下にあるかを判定する
+  def real_path_in_site?(site, path)
+    site_path = ::File.realpath(site.path)
+    path = ::File.realpath(path)
+    path.start_with?(site_path + '/')
+  rescue SystemCallError
+    false
   end
 
   def copy_inquiry_columns(src_node, dest_node)

@@ -30,6 +30,8 @@ class Sys::SiteCopyController < ApplicationController
   end
 
   def confirm
+    raise "403" unless @model.allowed?(:edit, @cur_user)
+
     set_item
     @item.clear_params
     @item.attributes = get_params
@@ -47,6 +49,8 @@ class Sys::SiteCopyController < ApplicationController
   end
 
   def run
+    raise "403" unless @model.allowed?(:edit, @cur_user)
+
     set_item
     @item.attributes = get_params
     unless @item.save
