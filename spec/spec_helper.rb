@@ -42,6 +42,8 @@ if analyze_coverage?
   SimpleCov.start do
     skip 'spec/'
     skip 'vendor/bundle'
+    # 文字列だと app/controllers/sys/db/ などにも一致するため、正規表現で直下のディレクトリに限定する
+    skip %r{\A(?:config|db)/}
   end
 end
 
