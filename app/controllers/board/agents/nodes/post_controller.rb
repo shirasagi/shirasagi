@@ -12,6 +12,18 @@ class Board::Agents::Nodes::PostController < ApplicationController
 
   private
 
+  # 公開側（匿名）の投稿では、既存ファイルを ID で参照させない。
+  # 匿名では cur_user が nil のため Cms::Reference::Files::Utils.other_user_owned? が働かず、
+  # 任意の file_ids を受け付けると他者の非公開ファイルの複製・削除が可能になる。
+  def permit_fields
+    super.filter_map do |field|
+      next field unless field.is_a?(Hash)
+
+      field = field.except(:file_ids, "file_ids")
+      field.presence
+    end
+  end
+
   def deny
     if @cur_node.deny_ips.present?
       remote_ip = remote_addr

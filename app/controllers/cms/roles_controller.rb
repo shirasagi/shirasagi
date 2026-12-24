@@ -29,12 +29,16 @@ class Cms::RolesController < ApplicationController
   end
 
   def download
+    raise "403" unless @model.allowed?(:edit, @cur_user, site: @cur_site)
+
     csv = @model.to_csv(@cur_site).encode("SJIS", invalid: :replace, undef: :replace)
     filename = @model.to_s.tableize.tr("/", "_")
     send_data csv, filename: "#{filename}_#{Time.zone.now.to_i}.csv"
   end
 
   def import
+    raise "403" unless @model.allowed?(:edit, @cur_user, site: @cur_site)
+
     @item = @model.new
     return if request.get? || request.head?
 

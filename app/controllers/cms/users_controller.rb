@@ -118,12 +118,15 @@ class Cms::UsersController < ApplicationController
   end
 
   def download
+    raise "403" unless @model.allowed?(:read, @cur_user, site: @cur_site, node: @cur_node)
+
     csv = @model.unscoped.site(@cur_site, state: 'all').allow(:read, @cur_user, site: @cur_site, node: @cur_node).
       order_by(_id: 1).to_csv(site: @cur_site)
     send_data csv.encode("SJIS", invalid: :replace, undef: :replace), filename: "cms_users_#{Time.zone.now.to_i}.csv"
   end
 
   def import
+    raise "403" unless @model.allowed?(:edit, @cur_user, site: @cur_site, node: @cur_node)
     return if request.get? || request.head?
 
     @item = @model.new get_params

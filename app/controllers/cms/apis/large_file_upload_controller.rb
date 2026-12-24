@@ -27,7 +27,8 @@ class Cms::Apis::LargeFileUploadController < ApplicationController
     end
 
     blob = safe_params[:blob]
-    unless blob
+    # 文字列を受け付けると IO.copy_stream がファイルパスとして開いてしまうため、アップロードファイルのみ許可する
+    unless blob.is_a?(ActionDispatch::Http::UploadedFile)
       head :bad_request
       return
     end
