@@ -24,7 +24,7 @@ jobs:
       contents: read
       packages: read
     runs-on: ubuntu-22.04
-    timeout-minutes: 75
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
