@@ -1,9 +1,44 @@
-# Don't run always Coverage analysis
-# ref. http://docs.travis-ci.com/user/environment-variables/#Default-Environment-Variables
 require 'dotenv'
 Dotenv.load
 
 ENV["RAILS_ENV"] ||= 'test'
+
+# SimpleCov は起動後に読み込まれたファイルしか計測できないため、Rails より先に起動する必要がある
+def ci?
+  ENV["CI"] == "true"
+end
+
+def analyze_coverage?
+  ENV["ANALYZE_COVERAGE"] != "disabled"
+end
+
+# Don't run always Coverage analysis
+if analyze_coverage?
+  require 'simplecov'
+  require 'simplecov-csv'
+  require 'simplecov-lcov'
+
+  # coveralls requires consolidated file "lcov.info"
+  SimpleCov::Formatter::LcovFormatter.config do |config|
+    config.report_with_single_file = true
+    config.lcov_file_name = "lcov.info"
+  end
+
+  formatters = [
+    SimpleCov::Formatter::CSVFormatter,
+    SimpleCov::Formatter::HTMLFormatter,
+    SimpleCov::Formatter::LcovFormatter
+  ]
+
+  SimpleCov.formatter = SimpleCov::Formatter::MultiFormatter.new(formatters)
+  SimpleCov.start do
+    skip 'spec/'
+    skip 'vendor/bundle'
+    # 文字列だと app/controllers/sys/db/ などにも一致するため、正規表現で直下のディレクトリに限定する
+    skip %r{\A(?:config|db)/}
+  end
+end
+
 require File.expand_path("../config/environment", __dir__)
 require 'rails-controller-testing'
 require 'rspec/rails'
@@ -15,49 +50,6 @@ require 'capybara/rails'
 require 'factory_bot'
 require 'timecop'
 require 'support/ss/capybara_support'
-
-# Checks for pending migrations before tests are run.
-# If you are not using ActiveRecord, you can remove this line.
-ActiveRecord::Migration.check_pending! if defined?(ActiveRecord::Migration)
-
-def ci?
-  ENV["CI"] == "true"
-end
-
-def travis?
-  ci? && ENV["TRAVIS"] == "true"
-end
-
-def analyze_coverage?
-  ci? || ENV["ANALYZE_COVERAGE"] != "disabled"
-end
-
-if analyze_coverage?
-  require 'simplecov'
-  require 'simplecov-csv'
-
-  formatters = [
-    SimpleCov::Formatter::CSVFormatter,
-    SimpleCov::Formatter::HTMLFormatter
-  ]
-  if ci?
-    require 'simplecov-lcov'
-
-    # coveralls requires consolidated file "lcov.info"
-    SimpleCov::Formatter::LcovFormatter.config do |config|
-      config.report_with_single_file = true
-      config.lcov_file_name = "lcov.info"
-    end
-
-    formatters << SimpleCov::Formatter::LcovFormatter
-  end
-
-  SimpleCov.formatter = SimpleCov::Formatter::MultiFormatter.new(formatters)
-  SimpleCov.start do
-    skip 'spec/'
-    skip 'vendor/bundle'
-  end
-end
 
 if Module.const_defined?(:WebMock)
   require "webmock/rspec"
@@ -109,7 +101,7 @@ RSpec.configure do |config|
     config.filter_run_excluding(js: true)
   end
 
-  # fragile specs are ignored when rspec is executing in Travis CI.
+  # fragile specs are ignored when rspec is executing in CI.
   if ci?
     config.filter_run_excluding(fragile: true)
   end
