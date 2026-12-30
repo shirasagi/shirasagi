@@ -56,6 +56,7 @@ class Gws::RolesController < ApplicationController
   end
 
   def import
+    raise "403" unless @model.allowed?(:edit, @cur_user, site: @cur_site)
     return if request.get? || request.head?
 
     @item = @model.new get_params

@@ -149,6 +149,8 @@ class Gws::UsersController < ApplicationController
   end
 
   def download_all
+    raise "403" unless @model.allowed?(:edit, @cur_user, site: @cur_site)
+
     if request.get? || request.head?
       @item = SS::DownloadParam.new
       render
@@ -172,6 +174,8 @@ class Gws::UsersController < ApplicationController
   end
 
   def download_template
+    raise "403" unless @model.allowed?(:edit, @cur_user, site: @cur_site)
+
     @items = @model.none
     encoding = "UTF-8"
     filename = 'gws_users_template.csv'
@@ -184,6 +188,7 @@ class Gws::UsersController < ApplicationController
   end
 
   def import
+    raise "403" unless Gws::User.allowed?(:edit, @cur_user, site: @cur_site)
     return if request.get? || request.head?
 
     @item = Gws::UserCsv::Importer.new get_params
@@ -195,6 +200,7 @@ class Gws::UsersController < ApplicationController
   end
 
   def webmail_import
+    raise "403" unless Gws::User.allowed?(:edit, @cur_user, site: @cur_site)
     return if request.get? || request.head?
 
     @item = Gws::UserCsv::Importer.new get_params

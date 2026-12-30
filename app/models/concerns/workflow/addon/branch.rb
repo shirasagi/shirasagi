@@ -11,7 +11,8 @@ module Workflow::Addon
       belongs_to :master, class_name: self.to_s
       has_many :branches, foreign_key: "master_id", class_name: self.to_s, dependent: :destroy
 
-      permit_params :master_id
+      # master_id はリクエストから受け付けない。差し替えページはコントローラー側で master を設定して作成する。
+      # 受け付けると、権限のない任意のページを master に指定して上書き・公開できてしまう。
 
       validate :validate_master_lock, if: ->{ branch? }
 

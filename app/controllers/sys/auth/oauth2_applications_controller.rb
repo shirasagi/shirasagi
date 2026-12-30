@@ -24,6 +24,8 @@ class Sys::Auth::OAuth2ApplicationsController < ApplicationController
   public
 
   def new
+    raise "403" unless @model.new.allowed?(:edit, @cur_user)
+
     type = params[:type]
     if type.blank?
       render "choose"
@@ -64,6 +66,7 @@ class Sys::Auth::OAuth2ApplicationsController < ApplicationController
     else
       raise "404"
     end
+    raise "403" unless @item.allowed?(:edit, @cur_user)
 
     render_create @item.save
   end

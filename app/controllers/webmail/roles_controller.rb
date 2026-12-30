@@ -37,11 +37,15 @@ class Webmail::RolesController < ApplicationController
   end
 
   def download
+    raise "403" unless @model.allowed?(:edit, @cur_user)
+
     csv = @model.unscoped.order_by(name: 1, id: 1).to_csv
     send_data csv.encode("SJIS", invalid: :replace, undef: :replace), filename: "webmail_roles_#{Time.zone.now.to_i}.csv"
   end
 
   def import
+    raise "403" unless @model.allowed?(:edit, @cur_user)
+
     @item = @model.new
     return if request.get? || request.head?
 

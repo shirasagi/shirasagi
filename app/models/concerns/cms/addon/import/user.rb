@@ -98,7 +98,7 @@ module Cms::Addon::Import
       uid = row[t("uid")].to_s.strip
 
       if id.present?
-        item = self.class.unscoped.where(id: id).first
+        item = self.class.unscoped.site(@cur_site, state: 'all').where(id: id).first
         if item.blank?
           self.errors.add :base, :not_found, line_no: index, id: id
           return nil
