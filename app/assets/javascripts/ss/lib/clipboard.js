@@ -18,7 +18,8 @@ this.SS_Clipboard = (function () {
       try {
         style = 'position: absolute; overflow: hidden; width: 0; height: 0;';
         style += 'border: none; box-shadow: none; background: transparent; resize: none;';
-        copy = $("<textarea style='" + style + "'>" + text + "</textarea>");
+        // text を HTML として解釈させないよう、文字列連結ではなく val で値を設定する
+        copy = $("<textarea></textarea>").attr("style", style).val(text);
         $body = ($("#ajax-box").length > 0) ? $("#ajax-box") : $('body');
         $body.after(copy);
         copy.select();
@@ -56,11 +57,12 @@ this.SS_Clipboard = (function () {
       if ("i18next" in window) {
         label = i18next.t("ss.buttons.copy");
       }
-      return $(this).append("<a href='#' class='clipboard-copy-button' data-text='" + text + "'>" + label + "</a>");
+      // text・label を HTML として解釈させないよう、属性・テキストとして設定する
+      return $(this).append($("<a href='#' class='clipboard-copy-button'></a>").attr("data-text", text).text(label));
     });
     return $('.clipboard-copy-button').on("click", function () {
       $('.clipboard-copy-button').removeClass('copied');
-      if (SS_Clipboard.copy($(this).data('text'))) {
+      if (SS_Clipboard.copy($(this).attr('data-text'))) {
         $(this).addClass('copied');
       }
       return false;
