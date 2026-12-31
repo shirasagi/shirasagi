@@ -398,7 +398,7 @@ GEM
       timeout
     net-smtp (0.5.1)
       net-protocol
-    nio4r (2.7.5)
+    nio4r (2.8.1)
     nkf (0.3.0)
     nokogiri (1.19.7)
       mini_portile2 (~> 2.8.2)
@@ -509,7 +509,7 @@ GEM
       pry (~> 0.13)
     pstore (0.2.1)
     public_suffix (7.1.0)
-    puma (8.0.2)
+    puma (8.0.4)
       nio4r (~> 2.0)
     puma_worker_killer (1.0.0)
       bigdecimal (>= 2.0)
