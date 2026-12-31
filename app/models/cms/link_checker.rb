@@ -58,6 +58,10 @@ class Cms::LinkChecker
       if content_type
         Mime::Type.lookup(content_type.downcase)
       end
+    rescue Mime::Type::InvalidMimeType
+      # 外部サイトが不正な Content-Type（例: "x-httpd-php"）を返すことがある。
+      # その場合は MIME 不明として扱う（リンク抽出はしない）。
+      nil
     end
   end
 
