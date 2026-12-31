@@ -33,7 +33,7 @@ class Gws::Discussion::ForumsController < ApplicationController
   end
 
   def set_mode
-    @mode = ALLOWED_MODES.include?(params[:mode]) ? params[:mode] : 'readable'
+    @mode ||= ALLOWED_MODES.include?(params[:mode]) ? params[:mode] : 'readable'
   end
 
   def pre_params
@@ -41,6 +41,7 @@ class Gws::Discussion::ForumsController < ApplicationController
   end
 
   def set_items
+    set_mode
     @items ||= begin
       if @mode == 'editable'
         @model.site(@cur_site).forum.without_deleted.allow(:read, @cur_user, site: @cur_site)
